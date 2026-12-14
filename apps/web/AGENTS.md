@@ -20,6 +20,9 @@ runs the server code, and later serves media. Read the root `AGENTS.md` first.
   Cloudflare and Start plugins.
 - Route files export only `Route`; put components in `src/components/` so they
   can be tested and the router's code splitting stays clean.
+- Dev runs on port 3001 with `--strictPort` (3000 is often taken by other local
+  apps); it fails instead of silently moving to another port.
+- Testing Library cleanup needs `globals: true` in `vitest.config.ts` (already set).
 - `wrangler.jsonc` `compatibility_date` must not be newer than the installed
   Workers runtime supports (dev fails with `ERR_FUTURE_COMPATIBILITY_DATE`).
 
@@ -27,7 +30,7 @@ runs the server code, and later serves media. Read the root `AGENTS.md` first.
 
 | Script      | What it does                  |
 | ----------- | ----------------------------- |
-| `dev`       | Dev server on port 3000       |
+| `dev`       | Dev server on port 3001       |
 | `build`     | Production build into `dist/` |
 | `preview`   | Preview the production build  |
 | `test`      | Vitest                        |

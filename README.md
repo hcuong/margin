@@ -11,7 +11,7 @@ Needs Node 22+, pnpm 9, and [uv](https://docs.astral.sh/uv/) for the pipeline.
 ```
 pnpm install
 uv sync --project pipeline
-pnpm dev          # http://localhost:3000
+pnpm dev          # http://localhost:3001
 ```
 
 See `AGENTS.md` for the layout, commands and conventions.

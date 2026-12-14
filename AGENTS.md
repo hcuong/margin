@@ -37,7 +37,7 @@ Run from the repo root:
 | Command              | What it does                                 |
 | -------------------- | -------------------------------------------- |
 | `pnpm install`       | Install all JS dependencies                  |
-| `pnpm dev`           | Start the web app at http://localhost:3000   |
+| `pnpm dev`           | Start the web app at http://localhost:3001   |
 | `pnpm build`         | Build every package                          |
 | `pnpm test`          | Run every package's Vitest tests             |
 | `pnpm typecheck`     | `tsc --noEmit` in every package              |

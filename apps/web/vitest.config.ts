@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
     environment: 'jsdom',
+    // Lets Testing Library register its afterEach cleanup between tests.
+    globals: true,
   },
 })
