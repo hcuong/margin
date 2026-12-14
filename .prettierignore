@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/routeTree.gen.ts
+**/dist
+**/.wrangler
+**/.tanstack
+pipeline/.venv
+pipeline/uv.lock
+.superpowers
