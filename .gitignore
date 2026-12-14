@@ -10,3 +10,12 @@ dist-ssr
 .output
 .nitro
 .vinxi
+
+# pipeline: source decks and built courses never go in git
+pipeline/.venv
+pipeline/out/
+pipeline/decks/
+*.apkg
+*.epub
+__pycache__/
+.pytest_cache/
