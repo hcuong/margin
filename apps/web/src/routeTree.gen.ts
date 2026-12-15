@@ -10,13 +10,39 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as NoAccessRouteImport } from './routes/no-access'
+import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as MediaFileRouteImport } from './routes/media.$file'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AdminCoursesCourseIdIndexRouteImport } from './routes/admin.courses.$courseId.index'
+import { Route as AdminCoursesCourseIdCardsCardIdRouteImport } from './routes/admin.courses.$courseId.cards.$cardId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NoAccessRoute = NoAccessRouteImport.update({
+  id: '/no-access',
+  path: '/no-access',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const MediaFileRoute = MediaFileRouteImport.update({
   id: '/media/$file',
@@ -28,33 +54,92 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminCoursesCourseIdIndexRoute =
+  AdminCoursesCourseIdIndexRouteImport.update({
+    id: '/courses/$courseId/',
+    path: '/courses/$courseId/',
+    getParentRoute: () => AdminRoute,
+  } as any)
+const AdminCoursesCourseIdCardsCardIdRoute =
+  AdminCoursesCourseIdCardsCardIdRouteImport.update({
+    id: '/courses/$courseId/cards/$cardId',
+    path: '/courses/$courseId/cards/$cardId',
+    getParentRoute: () => AdminRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/login': typeof LoginRoute
+  '/no-access': typeof NoAccessRoute
   '/media/$file': typeof MediaFileRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin/courses/$courseId/': typeof AdminCoursesCourseIdIndexRoute
+  '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/no-access': typeof NoAccessRoute
   '/media/$file': typeof MediaFileRoute
+  '/admin': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin/courses/$courseId': typeof AdminCoursesCourseIdIndexRoute
+  '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/login': typeof LoginRoute
+  '/no-access': typeof NoAccessRoute
   '/media/$file': typeof MediaFileRoute
+  '/admin/': typeof AdminIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/admin/courses/$courseId/': typeof AdminCoursesCourseIdIndexRoute
+  '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/media/$file' | '/api/auth/$'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/no-access'
+    | '/media/$file'
+    | '/admin/'
+    | '/api/auth/$'
+    | '/admin/courses/$courseId/'
+    | '/admin/courses/$courseId/cards/$cardId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/media/$file' | '/api/auth/$'
-  id: '__root__' | '/' | '/media/$file' | '/api/auth/$'
+  to:
+    | '/'
+    | '/login'
+    | '/no-access'
+    | '/media/$file'
+    | '/admin'
+    | '/api/auth/$'
+    | '/admin/courses/$courseId'
+    | '/admin/courses/$courseId/cards/$cardId'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/login'
+    | '/no-access'
+    | '/media/$file'
+    | '/admin/'
+    | '/api/auth/$'
+    | '/admin/courses/$courseId/'
+    | '/admin/courses/$courseId/cards/$cardId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  NoAccessRoute: typeof NoAccessRoute
   MediaFileRoute: typeof MediaFileRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -67,6 +152,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/no-access': {
+      id: '/no-access'
+      path: '/no-access'
+      fullPath: '/no-access'
+      preLoaderRoute: typeof NoAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/media/$file': {
       id: '/media/$file'
@@ -82,11 +195,42 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/courses/$courseId/': {
+      id: '/admin/courses/$courseId/'
+      path: '/courses/$courseId'
+      fullPath: '/admin/courses/$courseId/'
+      preLoaderRoute: typeof AdminCoursesCourseIdIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/courses/$courseId/cards/$cardId': {
+      id: '/admin/courses/$courseId/cards/$cardId'
+      path: '/courses/$courseId/cards/$cardId'
+      fullPath: '/admin/courses/$courseId/cards/$cardId'
+      preLoaderRoute: typeof AdminCoursesCourseIdCardsCardIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AdminRouteChildren {
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminCoursesCourseIdIndexRoute: typeof AdminCoursesCourseIdIndexRoute
+  AdminCoursesCourseIdCardsCardIdRoute: typeof AdminCoursesCourseIdCardsCardIdRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminIndexRoute: AdminIndexRoute,
+  AdminCoursesCourseIdIndexRoute: AdminCoursesCourseIdIndexRoute,
+  AdminCoursesCourseIdCardsCardIdRoute: AdminCoursesCourseIdCardsCardIdRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
+  LoginRoute: LoginRoute,
+  NoAccessRoute: NoAccessRoute,
   MediaFileRoute: MediaFileRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
