@@ -12,6 +12,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "course:import": "tsx scripts/course-import.ts",
     "course:schema": "tsx scripts/course-schema.ts",
     "deploy": "vite build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
