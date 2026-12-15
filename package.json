@@ -14,7 +14,9 @@
     "typecheck": "pnpm -r typecheck",
     "format": "prettier --write .",
     "check": "prettier --check .",
-    "pipeline:test": "cd pipeline && uv run pytest"
+    "pipeline:test": "cd pipeline && uv run pytest",
+    "db:migrate": "pnpm --filter @margin/web db:migrate",
+    "db:migrate:remote": "pnpm --filter @margin/web db:migrate:remote"
   },
   "devDependencies": {
     "@tanstack/eslint-config": "0.5.0",

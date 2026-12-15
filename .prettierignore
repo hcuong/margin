@@ -7,3 +7,5 @@ pipeline/.venv
 pipeline/uv.lock
 .superpowers
 **/course.schema.json
+**/worker-configuration.d.ts
+**/migrations/meta

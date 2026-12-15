@@ -21,6 +21,8 @@ export default [
       '**/routeTree.gen.ts',
       '**/dist',
       '**/.wrangler',
+      '**/worker-configuration.d.ts',
+      '**/migrations/meta',
     ],
   },
 ]
