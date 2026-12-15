@@ -3,10 +3,17 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { createTestEnv } from '#/lib/testing/cf-env'
-import { cardStates, cards, courses, reviews, users } from '#/lib/db/schema'
-import { canStudy } from './access'
 import {
-  NEW_PER_DAY,
+  cardStates,
+  cards,
+  classMembers,
+  classes,
+  courses,
+  reviews,
+  users,
+} from '#/lib/db/schema'
+import { NEW_PER_DAY, canStudy, newPerDay } from './access'
+import {
   getSessionCards,
   getStudyCourse,
   getToday,
@@ -77,10 +84,83 @@ afterEach(async () => {
 })
 
 describe('canStudy', () => {
-  it('lets admins study for now', () => {
-    expect(canStudy({ role: 'admin' }, 'c')).toBe(true)
-    expect(canStudy({ role: 'student' }, 'c')).toBe(false)
-    expect(canStudy({ role: 'teacher' }, 'c')).toBe(false)
+  let classCount = 0
+  async function classWith(courseId: string, members: string[]) {
+    classCount++
+    const id = `CLASS${classCount}X`
+    await drizzle(db).insert(classes).values({
+      id,
+      name: 'A class',
+      teacherId: 't1',
+      courseId,
+      joinCode: id,
+      createdAt: 1,
+    })
+    for (const userId of members) {
+      await drizzle(db)
+        .insert(classMembers)
+        .values({ classId: id, userId, joinedAt: 1 })
+    }
+    return id
+  }
+
+  beforeEach(async () => {
+    await drizzle(db)
+      .insert(users)
+      .values([
+        { id: 't1', name: 'Lan', email: 'lan@example.com', role: 'teacher' },
+        {
+          id: 's1',
+          name: 'Minh',
+          email: 'minh@students.invalid',
+          role: 'student',
+        },
+      ])
+    await addCourse('other', 1)
+  })
+
+  it('lets admins study any course', async () => {
+    expect(await canStudy(db, { id: 'u1', role: 'admin' }, 'c')).toBe(true)
+  })
+  it('lets members of a class with the course study it', async () => {
+    const student = { id: 's1', role: 'student' }
+    expect(await canStudy(db, student, 'c')).toBe(false)
+    await classWith('other', ['s1'])
+    expect(await canStudy(db, student, 'c')).toBe(false)
+    const classId = await classWith('c', ['s1'])
+    expect(await canStudy(db, student, 'c')).toBe(true)
+    await drizzle(db)
+      .delete(classMembers)
+      .where(eq(classMembers.classId, classId))
+    expect(await canStudy(db, student, 'c')).toBe(false)
+  })
+  it('doesn’t let a teacher study by teaching', async () => {
+    await classWith('c', [])
+    expect(await canStudy(db, { id: 't1', role: 'teacher' }, 'c')).toBe(false)
+  })
+  it('uses the highest new-cards setting among the student’s classes', async () => {
+    expect(await newPerDay(db, 's1', 'c')).toBe(NEW_PER_DAY)
+    const a = await classWith('c', ['s1'])
+    await drizzle(db)
+      .update(classes)
+      .set({ newPerDay: 5 })
+      .where(eq(classes.id, a))
+    expect(await newPerDay(db, 's1', 'c')).toBe(5)
+    const b = await classWith('c', ['s1'])
+    await drizzle(db)
+      .update(classes)
+      .set({ newPerDay: 15 })
+      .where(eq(classes.id, b))
+    expect(await newPerDay(db, 's1', 'c')).toBe(15)
+  })
+  it('gives the class setting in today’s new cards', async () => {
+    const a = await classWith('c', ['s1'])
+    await drizzle(db)
+      .update(classes)
+      .set({ newPerDay: 3 })
+      .where(eq(classes.id, a))
+    const today = await getToday(db, { ...user, userId: 's1', now: NOW })
+    expect(today.fresh).toBe(3)
   })
 })
 

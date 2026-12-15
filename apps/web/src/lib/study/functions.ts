@@ -20,18 +20,31 @@ const where = z.object({
   timeZone: z.string().refine(isTimeZone, 'Unknown time zone'),
 })
 
-async function studentOf(courseId: string) {
+async function signedIn() {
   const user = await getUser(getAuth(), getRequest().headers)
   if (!user) throw new Error('Sign in to study.')
-  if (!canStudy(user, courseId)) throw new Error("You can't study this course.")
   return user
 }
 
-/** The course and today's counts, or null for an unknown course. */
+async function studentOf(courseId: string) {
+  const user = await signedIn()
+  if (!(await canStudy(env.DB, user, courseId))) {
+    throw new Error("You can't study this course.")
+  }
+  return user
+}
+
+/**
+ * The course and today's counts; `'no-access'` if the user may not study it;
+ * null for an unknown course.
+ */
 export const studyToday = createServerFn({ method: 'GET' })
   .validator(where)
   .handler(async ({ data }) => {
-    const user = await studentOf(data.courseId)
+    const user = await signedIn()
+    if (!(await canStudy(env.DB, user, data.courseId))) {
+      return 'no-access' as const
+    }
     const course = await getStudyCourse(env.DB, data.courseId)
     if (!course) return null
     const today = await getToday(env.DB, {

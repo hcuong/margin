@@ -9,9 +9,8 @@ import { grade } from '#/lib/learning/grade'
 import { AGAIN, GOOD, review } from '#/lib/learning/scheduler'
 import type { Rating } from '#/lib/learning/scheduler'
 import { MAX_REVIEWS } from '#/lib/learning/session'
+import { newPerDay } from './access'
 
-/** New cards a day. A class setting later. */
-export const NEW_PER_DAY = 10
 /** Longest time counted for one answer. */
 const MAX_DURATION_MS = 5 * 60 * 1000
 
@@ -108,7 +107,8 @@ function unseenFilter({ courseId }: Who) {
 /** How many new cards are left for today. */
 async function freshAllowance(db: D1Database, who: Who): Promise<number> {
   const orm = drizzle(db)
-  const [[{ started }], [{ unseen }]] = await Promise.all([
+  const [perDay, [{ started }], [{ unseen }]] = await Promise.all([
+    newPerDay(db, who.userId, who.courseId),
     orm
       .select({ started: count() })
       .from(cardStates)
@@ -125,7 +125,7 @@ async function freshAllowance(db: D1Database, who: Who): Promise<number> {
       .leftJoin(cardStates, stateOfCard(who.userId))
       .where(unseenFilter(who)),
   ])
-  return Math.min(Math.max(0, NEW_PER_DAY - started), unseen)
+  return Math.min(Math.max(0, perDay - started), unseen)
 }
 
 export async function getToday(db: D1Database, who: Who): Promise<Today> {
