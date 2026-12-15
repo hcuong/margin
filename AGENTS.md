@@ -35,28 +35,28 @@ sit beside it and are not pnpm packages (`apps/ios` has no `package.json`).
 
 Run from the repo root:
 
-| Command                                          | What it does                                                 |
-| ------------------------------------------------ | ------------------------------------------------------------ |
-| `pnpm install`                                   | Install all JS dependencies                                  |
-| `pnpm dev`                                       | Start the web app at http://localhost:3001                   |
-| `pnpm build`                                     | Build every package                                          |
-| `pnpm test`                                      | Run every package's Vitest tests                             |
-| `pnpm typecheck`                                 | `tsc --noEmit` in every package                              |
-| `pnpm lint`                                      | ESLint in every package                                      |
-| `pnpm format`                                    | Prettier write, whole repo                                   |
-| `pnpm check`                                     | Prettier check, whole repo                                   |
-| `pnpm pipeline:test`                             | Run the pipeline's pytest suite (needs `uv`)                 |
-| `pnpm course:build <id>`                         | Build `pipeline/courses/<id>.toml` into `pipeline/out/<id>/` |
-| `pnpm course:import <folder> [--remote] [--yes]` | Load a built course into D1/R2 (local unless `--remote`)     |
-| `pnpm user:create <email> [--admin] [--remote]`  | Make an account (asks name and password; default student)    |
-| `pnpm user:password <email> [--remote]`          | Set a new password and sign the user out everywhere          |
-| `pnpm db:migrate`                                | Apply D1 migrations to the local database                    |
-| `pnpm db:migrate:remote`                         | Apply D1 migrations to the real Cloudflare database          |
-| `pnpm ios:gen`                                   | Generate the iOS Xcode project from `apps/ios/project.yml`   |
-| `pnpm ios:build`                                 | Build the iOS app for the simulator                          |
-| `pnpm ios:test`                                  | Run the iOS tests in the simulator                           |
-| `pnpm ios:lint`                                  | `swift format lint` over the iOS app                         |
-| `pnpm ios:format`                                | `swift format` the iOS app in place                          |
+| Command                                                     | What it does                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------ |
+| `pnpm install`                                              | Install all JS dependencies                                  |
+| `pnpm dev`                                                  | Start the web app at http://localhost:3001                   |
+| `pnpm build`                                                | Build every package                                          |
+| `pnpm test`                                                 | Run every package's Vitest tests                             |
+| `pnpm typecheck`                                            | `tsc --noEmit` in every package                              |
+| `pnpm lint`                                                 | ESLint in every package                                      |
+| `pnpm format`                                               | Prettier write, whole repo                                   |
+| `pnpm check`                                                | Prettier check, whole repo                                   |
+| `pnpm pipeline:test`                                        | Run the pipeline's pytest suite (needs `uv`)                 |
+| `pnpm course:build <id>`                                    | Build `pipeline/courses/<id>.toml` into `pipeline/out/<id>/` |
+| `pnpm course:import <folder> [--remote] [--yes]`            | Load a built course into D1/R2 (local unless `--remote`)     |
+| `pnpm user:create <email> [--admin] [--teacher] [--remote]` | Make a staff account (asks name and password)                |
+| `pnpm user:password <email-or-username> [--remote]`         | Set a new password and sign the user out everywhere          |
+| `pnpm db:migrate`                                           | Apply D1 migrations to the local database                    |
+| `pnpm db:migrate:remote`                                    | Apply D1 migrations to the real Cloudflare database          |
+| `pnpm ios:gen`                                              | Generate the iOS Xcode project from `apps/ios/project.yml`   |
+| `pnpm ios:build`                                            | Build the iOS app for the simulator                          |
+| `pnpm ios:test`                                             | Run the iOS tests in the simulator                           |
+| `pnpm ios:lint`                                             | `swift format lint` over the iOS app                         |
+| `pnpm ios:format`                                           | `swift format` the iOS app in place                          |
 
 Before calling work done: `pnpm test && pnpm typecheck && pnpm lint && pnpm check`
 (plus `pnpm pipeline:test` if `pipeline/` changed, and

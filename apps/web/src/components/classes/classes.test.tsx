@@ -273,7 +273,7 @@ describe('TeachClassPage', () => {
     const h = await renderClass()
     expect(screen.getByText('Students (1)')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
-    expect(screen.getByText("Reset Minh's password?")).toBeTruthy()
+    expect(screen.getByText("Reset Nguyễn Minh's password?")).toBeTruthy()
     expect(h.onReset).not.toHaveBeenCalled()
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reset' }))

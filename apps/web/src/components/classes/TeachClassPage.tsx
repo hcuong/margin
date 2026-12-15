@@ -23,7 +23,6 @@ function StudentRow({
 }) {
   const [state, setState] = useState<RowState>({ kind: 'idle' })
   const [busy, setBusy] = useState(false)
-  const first = student.name.split(/\s+/).at(-1) ?? student.name
 
   const run = (action: () => Promise<void>) => {
     setBusy(true)
@@ -68,8 +67,8 @@ function StudentRow({
           <div className="flex flex-wrap items-center gap-2">
             <span>
               {state.kind === 'confirm-reset'
-                ? `Reset ${first}'s password?`
-                : `Remove ${first} from this class?`}
+                ? `Reset ${student.name}'s password?`
+                : `Remove ${student.name} from this class?`}
             </span>
             <button
               type="button"
@@ -101,7 +100,7 @@ function StudentRow({
             New password:{' '}
             <span className="font-mono font-semibold">{state.password}</span>
             <p className="text-[0.85rem] text-ink-soft">
-              Give this to {first}. You can't see it again here.
+              Give this to {student.name}. You can't see it again here.
             </p>
           </div>
         )}

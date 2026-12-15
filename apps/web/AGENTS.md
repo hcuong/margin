@@ -44,16 +44,25 @@ Never edit an applied migration; add a new one.
 ## Sign-in and admin
 
 - Better Auth (`src/lib/auth/`): email and password, sign-up off, the `admin`
-  plugin with roles `admin | teacher | student` (default `student`), sign-in
-  rate limits stored in D1 (`rate_limits`). `createAuth()` in `server.ts` is
+  plugin with roles `admin | teacher | student` (default `student`, stored
+  comma-separated when someone has two), the `username` plugin (students sign
+  in with a username; staff with their email; `/is-username-available` is
+  disabled), sign-in rate limits stored in D1 (`rate_limits`). Students get a
+  placeholder email, `<username>@students.invalid`, because Better Auth needs
+  one. The sign-in box takes either: `@` means email. `createAuth()` in `server.ts` is
   shared by the Worker (`worker.ts`), the scripts and the tests. Its tables are
   in `src/lib/auth/schema.ts`, re-exported from `src/lib/db/schema.ts` so
   drizzle-kit sees them; keep Better Auth's field names.
 - `/api/auth/*` (`src/routes/api/auth/$.ts`) is Better Auth's handler. The
   browser signs in and out through `src/lib/auth/client.ts`.
-- Accounts come only from `pnpm user:create <email> [--admin]`; passwords are
-  reset with `pnpm user:password <email>`. Both are local unless `--remote`
-  (asks for `y` unless `--yes`). No email is ever sent yet.
+- Staff accounts come from `pnpm user:create <email> [--admin] [--teacher]`;
+  student accounts only from the join page, with an open join code. Passwords
+  are reset with `pnpm user:password <email-or-username>`, or by a teacher
+  for their own students. The scripts are local unless `--remote` (asks for
+  `y` unless `--yes`). No email is ever sent yet.
+- Better Auth's username checks only run on its own sign-up and update
+  routes. We make accounts through the admin API, so `createUser`
+  (`users.ts`) checks usernames itself (`usernames.ts`).
 - Secrets: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.dev.vars`
   (gitignored; copy `.dev.vars.example`). On Cloudflare they will be Worker
   secrets.
@@ -82,6 +91,25 @@ Never edit an applied migration; add a new one.
 - The browser saves answers in the background (`src/components/study/saver.ts`)
   with ids it makes, so a retried save is stored once. React mounts twice in
   dev: anything opened in an effect must survive close-then-open.
+
+## Classes
+
+- `src/lib/classes/`: join codes (`codes.ts`: 8 characters, no look-alikes,
+  stored without the dash, read forgivingly), queries (`queries.ts`), rules
+  (`rules.ts`) and server functions (`functions.ts`). Every teacher function
+  checks the teacher role and that the class is theirs; teachers reset only
+  plain students in their own classes.
+- Pages: `/` (signed out: Sign in / Join; signed in: my classes, links to
+  Teaching and Admin), `/join` and `/join/$code`, `/teach`,
+  `/teach/classes/$classId`.
+- The join functions are the only ones that work signed out. They are rate
+  limited per IP by the `JOIN_LIMITER` binding (`wrangler.jsonc`, 10 a
+  minute).
+- Studying: `canStudy` (`src/lib/study/access.ts`) lets admins study any
+  course and others the courses of their classes; new cards per day is the
+  highest setting among the student's classes with that course (10 without a
+  class). Teachers pick only non-test-only courses unless they are also
+  admins.
 
 ## Courses and media
 
@@ -118,20 +146,20 @@ Never edit an applied migration; add a new one.
 
 ## Scripts (run here, or from the root via `pnpm --filter @margin/web <script>`)
 
-| Script              | What it does                           |
-| ------------------- | -------------------------------------- |
-| `dev`               | Dev server on port 3001                |
-| `build`             | Production build into `dist/`          |
-| `preview`           | Preview the production build           |
-| `test`              | Vitest                                 |
-| `typecheck`         | `tsc --noEmit`                         |
-| `lint`              | ESLint (shared root config)            |
-| `deploy`            | Build and `wrangler deploy`            |
-| `course:import`     | Import a built course into D1/R2       |
-| `course:schema`     | Regenerate `course.schema.json`        |
-| `user:create`       | Make an account (`--admin` for admin)  |
-| `user:password`     | Set a user's password                  |
-| `db:generate`       | New Drizzle migration from the schema  |
-| `db:migrate`        | Apply migrations locally               |
-| `db:migrate:remote` | Apply migrations to Cloudflare         |
-| `cf-typegen`        | Regenerate `worker-configuration.d.ts` |
+| Script              | What it does                                  |
+| ------------------- | --------------------------------------------- |
+| `dev`               | Dev server on port 3001                       |
+| `build`             | Production build into `dist/`                 |
+| `preview`           | Preview the production build                  |
+| `test`              | Vitest                                        |
+| `typecheck`         | `tsc --noEmit`                                |
+| `lint`              | ESLint (shared root config)                   |
+| `deploy`            | Build and `wrangler deploy`                   |
+| `course:import`     | Import a built course into D1/R2              |
+| `course:schema`     | Regenerate `course.schema.json`               |
+| `user:create`       | Make a staff account (`--admin`, `--teacher`) |
+| `user:password`     | Set a user's password (email or username)     |
+| `db:generate`       | New Drizzle migration from the schema         |
+| `db:migrate`        | Apply migrations locally                      |
+| `db:migrate:remote` | Apply migrations to Cloudflare                |
+| `cf-typegen`        | Regenerate `worker-configuration.d.ts`        |
