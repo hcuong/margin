@@ -1,0 +1,275 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { and, eq } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/d1'
+import { createTestEnv } from '#/lib/testing/cf-env'
+import { cardStates, cards, courses, reviews, users } from '#/lib/db/schema'
+import { canStudy } from './access'
+import {
+  NEW_PER_DAY,
+  getSessionCards,
+  getStudyCourse,
+  getToday,
+  saveReview,
+} from './queries'
+
+const DAY = 24 * 60 * 60 * 1000
+const NOW = Date.parse('2026-12-15T10:00:00Z')
+const timeZone = 'UTC'
+
+let env: Awaited<ReturnType<typeof createTestEnv>>
+let db: D1Database
+
+async function addCourse(id: string, count: number, hidden: number[] = []) {
+  const orm = drizzle(db)
+  await orm.insert(courses).values({
+    id,
+    title: `Course ${id}`,
+    language: 'en',
+    translation: 'vi',
+    license: 'test-only',
+    testOnly: true,
+    format: 1,
+    importedAt: 1,
+  })
+  const rows = Array.from({ length: count }, (_, i) => ({
+    courseId: id,
+    id: `g${i}`,
+    position: i,
+    word: `word${i}`,
+    meaning: `meaning ${i}`,
+    example: `An example with word${i}.`,
+    exampleWord: `word${i}`,
+    hidden: hidden.includes(i),
+    updatedAt: 1,
+  }))
+  // D1 limits bound parameters per statement.
+  for (let i = 0; i < rows.length; i += 5) {
+    await orm.insert(cards).values(rows.slice(i, i + 5))
+  }
+}
+
+const user = { userId: 'u1', courseId: 'c', timeZone }
+
+let reviewCount = 0
+function answer(cardId: string, typed: string | null, now = NOW) {
+  reviewCount++
+  return saveReview(db, {
+    ...user,
+    id: `r${reviewCount}`,
+    cardId,
+    answer: typed,
+    durationMs: 3000,
+    now,
+  })
+}
+
+beforeEach(async () => {
+  env = await createTestEnv()
+  db = env.env.DB
+  await drizzle(db)
+    .insert(users)
+    .values({ id: 'u1', name: 'Ada', email: 'ada@example.com' })
+  await addCourse('c', 15, [2])
+})
+afterEach(async () => {
+  await env.dispose()
+})
+
+describe('canStudy', () => {
+  it('lets admins study for now', () => {
+    expect(canStudy({ role: 'admin' }, 'c')).toBe(true)
+    expect(canStudy({ role: 'student' }, 'c')).toBe(false)
+    expect(canStudy({ role: 'teacher' }, 'c')).toBe(false)
+  })
+})
+
+describe('getStudyCourse', () => {
+  it('finds a course or returns null', async () => {
+    expect(await getStudyCourse(db, 'c')).toEqual({
+      id: 'c',
+      title: 'Course c',
+      language: 'en',
+      translation: 'vi',
+    })
+    expect(await getStudyCourse(db, 'nope')).toBeNull()
+  })
+})
+
+describe('a first day', () => {
+  it('offers the day’s new cards and nothing due', async () => {
+    expect(NEW_PER_DAY).toBe(10)
+    expect(await getToday(db, { ...user, now: NOW })).toEqual({
+      day: '2026-12-15',
+      streak: 0,
+      due: 0,
+      fresh: 10,
+      minutes: 5,
+    })
+  })
+  it('gives new cards in deck order, skipping hidden ones', async () => {
+    const { due, fresh } = await getSessionCards(db, { ...user, now: NOW })
+    expect(due).toEqual([])
+    expect(fresh.map((c) => c.id)).toEqual([
+      'g0',
+      'g1',
+      'g3',
+      'g4',
+      'g5',
+      'g6',
+      'g7',
+      'g8',
+      'g9',
+      'g10',
+    ])
+    expect(fresh[0]).toMatchObject({
+      word: 'word0',
+      meaning: 'meaning 0',
+      example: 'An example with word0.',
+      exampleWord: 'word0',
+      meaningWord: null,
+    })
+  })
+  it('offers no more new cards than are left', async () => {
+    await addCourse('small', 3)
+    const today = await getToday(db, { ...user, courseId: 'small', now: NOW })
+    expect(today.fresh).toBe(3)
+  })
+})
+
+describe('saveReview', () => {
+  it('grades, schedules and logs a right answer', async () => {
+    expect(await answer('g0', ' Word0 ')).toMatchObject({
+      rating: 3,
+      duplicate: false,
+    })
+    const orm = drizzle(db)
+    const [state] = await orm.select().from(cardStates)
+    expect(state).toMatchObject({
+      cardId: 'g0',
+      reps: 1,
+      firstDay: '2026-12-15',
+    })
+    expect(state.due).toBeGreaterThanOrEqual(NOW + DAY)
+    expect(await orm.select().from(reviews)).toEqual([
+      {
+        id: 'r1',
+        userId: 'u1',
+        courseId: 'c',
+        cardId: 'g0',
+        reviewedAt: NOW,
+        day: '2026-12-15',
+        rating: 3,
+        answer: ' Word0 ',
+        durationMs: 3000,
+      },
+    ])
+  })
+  it('rates a wrong or shown answer Again', async () => {
+    expect((await answer('g0', 'nope'))?.rating).toBe(1)
+    expect((await answer('g1', null))?.rating).toBe(1)
+  })
+  it('ignores a retried save', async () => {
+    const save = {
+      ...user,
+      id: 'same',
+      cardId: 'g0',
+      answer: 'word0',
+      durationMs: 1000,
+      now: NOW,
+    }
+    await saveReview(db, save)
+    expect(await saveReview(db, save)).toEqual({
+      rating: 3,
+      duplicate: true,
+    })
+    const orm = drizzle(db)
+    expect(await orm.select().from(reviews)).toHaveLength(1)
+    const [state] = await orm.select().from(cardStates)
+    expect(state.reps).toBe(1)
+  })
+  it('keeps the first day when a card is answered again', async () => {
+    await answer('g0', 'nope')
+    await answer('g0', 'word0', NOW + 2 * DAY)
+    const [state] = await drizzle(db).select().from(cardStates)
+    expect(state).toMatchObject({ reps: 2, firstDay: '2026-12-15' })
+  })
+  it('refuses hidden and unknown cards', async () => {
+    expect(await answer('g2', 'word2')).toBeNull()
+    expect(await answer('zzz', 'word2')).toBeNull()
+    expect(await drizzle(db).select().from(reviews)).toEqual([])
+  })
+  it('caps the time taken at 5 minutes', async () => {
+    await saveReview(db, {
+      ...user,
+      id: 'slow',
+      cardId: 'g0',
+      answer: 'word0',
+      durationMs: 3_600_000,
+      now: NOW,
+    })
+    const [row] = await drizzle(db).select().from(reviews)
+    expect(row.durationMs).toBe(300_000)
+  })
+})
+
+describe('later days', () => {
+  it('counts new cards against the day they were started', async () => {
+    for (const id of ['g0', 'g1', 'g3']) await answer(id, 'x')
+    expect((await getToday(db, { ...user, now: NOW })).fresh).toBe(7)
+    const tomorrow = await getToday(db, { ...user, now: NOW + DAY })
+    expect(tomorrow.fresh).toBe(10)
+  })
+  it('makes answered cards due again and counts the streak', async () => {
+    await answer('g0', 'word0')
+    await answer('g1', 'nope')
+    const later = NOW + 30 * DAY
+    const today = await getToday(db, { ...user, now: later })
+    expect(today.due).toBe(2)
+    expect(today.streak).toBe(0)
+    const { due, fresh } = await getSessionCards(db, { ...user, now: later })
+    // The missed card is the most overdue.
+    expect(due.map((c) => c.id)).toEqual(['g1', 'g0'])
+    expect(fresh.map((c) => c.id)).not.toContain('g0')
+
+    await answer('g0', 'word0', NOW + DAY)
+    expect((await getToday(db, { ...user, now: NOW + DAY })).streak).toBe(2)
+  })
+  it('leaves hidden cards out of reviews', async () => {
+    await answer('g0', 'word0')
+    await drizzle(db)
+      .update(cards)
+      .set({ hidden: true })
+      .where(and(eq(cards.courseId, 'c'), eq(cards.id, 'g0')))
+    const today = await getToday(db, { ...user, now: NOW + 30 * DAY })
+    expect(today.due).toBe(0)
+  })
+  it('gives at most 100 reviews a session', async () => {
+    await addCourse('big', 120)
+    const orm = drizzle(db)
+    const states = Array.from({ length: 120 }, (_, i) => ({
+      userId: 'u1',
+      courseId: 'big',
+      cardId: `g${i}`,
+      due: NOW - (i + 1) * 1000,
+      stability: 1,
+      difficulty: 5,
+      state: 2,
+      status: 'review',
+      scheduledDays: 1,
+      learningStep: 0,
+      reps: 1,
+      lapses: 0,
+      lastReview: NOW - DAY,
+      firstDay: '2026-12-14',
+    }))
+    for (let i = 0; i < states.length; i += 5) {
+      await orm.insert(cardStates).values(states.slice(i, i + 5))
+    }
+    const big = { ...user, courseId: 'big', now: NOW }
+    expect((await getToday(db, big)).due).toBe(120)
+    const { due } = await getSessionCards(db, big)
+    expect(due).toHaveLength(100)
+    expect(due[0].id).toBe('g119')
+  })
+})
