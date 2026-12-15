@@ -19,3 +19,13 @@ pipeline/decks/
 *.epub
 __pycache__/
 .pytest_cache/
+
+# media never lives in git: it goes from pipeline/out/ to R2.
+# To commit a real asset (e.g. a logo), add a `!path/to/file` line below.
+*.mp3
+*.ogg
+*.wav
+*.jpg
+*.jpeg
+*.png
+*.webp
