@@ -48,6 +48,13 @@ export function CardsPage({
         <h1 className="font-book text-2xl font-semibold">{course.title}</h1>
         <span className="text-ink-soft">{languages(course)}</span>
         {course.testOnly && <Badge>test only</Badge>}
+        <Link
+          to="/study/$courseId"
+          params={params}
+          className="ml-auto self-center rounded-full bg-tim px-4 py-1.5 text-[0.95rem] font-medium text-sheet"
+        >
+          Study
+        </Link>
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-4">

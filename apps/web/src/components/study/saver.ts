@@ -39,6 +39,13 @@ export class ReviewSaver {
     void this.run()
   }
 
+  /** Starts (or resumes) saving. Call when the page mounts. */
+  open() {
+    this.closed = false
+    void this.run()
+  }
+
+  /** Stops saving; pending reviews wait for `open`. Call on unmount. */
   close() {
     this.closed = true
   }

@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { startSession } from '#/lib/learning/session'
@@ -208,15 +209,18 @@ describe('StudyPage', () => {
     const save = vi.fn(async () => undefined)
     const onFinished = vi.fn()
     let n = 0
+    // StrictMode mounts twice, as the dev server does.
     render(
-      <StudyPage
-        course={course}
-        today={today}
-        loadCards={async () => ({ due: [card('a', 'arrive')], fresh: [] })}
-        save={save}
-        makeId={() => `id${++n}`}
-        onFinished={onFinished}
-      />,
+      <StrictMode>
+        <StudyPage
+          course={course}
+          today={today}
+          loadCards={async () => ({ due: [card('a', 'arrive')], fresh: [] })}
+          save={save}
+          makeId={() => `id${++n}`}
+          onFinished={onFinished}
+        />
+      </StrictMode>,
     )
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Start' }))

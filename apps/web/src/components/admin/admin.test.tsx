@@ -99,6 +99,13 @@ describe('CardsPage', () => {
     expect(screen.getByLabelText('has audio')).toBeTruthy()
   })
 
+  it('links to studying the course', async () => {
+    await renderWithRouter(<CardsPage {...props} />)
+    expect(
+      screen.getByRole('link', { name: 'Study' }).getAttribute('href'),
+    ).toBe('/study/4000-1')
+  })
+
   it('pages back and forward, keeping the search', async () => {
     await renderWithRouter(
       <CardsPage {...props} search={{ q: 'w', page: 2, hidden: true }} />,

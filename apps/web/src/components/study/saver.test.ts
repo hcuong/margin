@@ -53,4 +53,20 @@ describe('ReviewSaver', () => {
     for (let i = 0; i < 5; i++) await settle()
     expect(save.mock.calls.length).toBe(calls)
   })
+
+  it('picks up where it left off when opened again', async () => {
+    const saved: string[] = []
+    const saver = new ReviewSaver(async (r) => {
+      saved.push(r.id)
+    })
+    // React in dev mounts, unmounts and mounts again.
+    saver.open()
+    saver.close()
+    saver.add(review('a'))
+    await settle()
+    expect(saved).toEqual([])
+    saver.open()
+    await settle()
+    expect(saved).toEqual(['a'])
+  })
 })

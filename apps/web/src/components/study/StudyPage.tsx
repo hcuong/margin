@@ -38,7 +38,11 @@ export function StudyPage({
     failed: false,
   })
   const [saver] = useState(() => new ReviewSaver(save, { onChange: setStatus }))
-  useEffect(() => () => saver.close(), [saver])
+  // Opened and closed with the page; React in dev does this twice.
+  useEffect(() => {
+    saver.open()
+    return () => saver.close()
+  }, [saver])
 
   async function start() {
     setPhase({ name: 'starting' })
