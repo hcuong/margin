@@ -3,7 +3,12 @@ name = "margin-pipeline"
 version = "0.1.0"
 description = "Builds Margin courses from source decks."
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "jsonschema>=4",
+]
+
+[project.scripts]
+margin-course = "margin_pipeline.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

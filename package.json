@@ -15,6 +15,7 @@
     "format": "prettier --write .",
     "check": "prettier --check .",
     "pipeline:test": "cd pipeline && uv run pytest",
+    "course:build": "cd pipeline && uv run margin-course build",
     "course:import": "pnpm --filter @margin/web course:import",
     "db:migrate": "pnpm --filter @margin/web db:migrate",
     "db:migrate:remote": "pnpm --filter @margin/web db:migrate:remote"
