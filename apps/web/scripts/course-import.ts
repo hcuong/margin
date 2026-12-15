@@ -1,42 +1,13 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { createInterface } from 'node:readline/promises'
-import { fileURLToPath } from 'node:url'
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { experimental_readRawConfig, getPlatformProxy } from 'wrangler'
 import {
   formatSummary,
   missingTables,
   parseImportArgs,
-  withRemoteBindings,
 } from '../src/lib/courses/cli'
 import { readCourseFolder } from '../src/lib/courses/folder'
 import { importCourse } from '../src/lib/courses/import'
-import type { MarginEnv } from '../src/lib/testing/cf-env'
-
-const webDir = fileURLToPath(new URL('../', import.meta.url))
-const wranglerConfig = join(webDir, 'wrangler.jsonc')
-
-function fail(message: string): never {
-  console.error(message)
-  process.exit(1)
-}
-
-/** Writes a copy of wrangler.jsonc with remote bindings; returns its path. */
-async function writeRemoteConfig(): Promise<string> {
-  const { rawConfig } = experimental_readRawConfig({ config: wranglerConfig })
-  const dir = join(webDir, '.wrangler', 'tmp')
-  await mkdir(dir, { recursive: true })
-  const path = join(dir, 'remote.jsonc')
-  await writeFile(path, JSON.stringify(withRemoteBindings(rawConfig), null, 2))
-  return path
-}
-
-async function confirm(question: string): Promise<boolean> {
-  const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const answer = await rl.question(question)
-  rl.close()
-  return answer.trim().toLowerCase() === 'y'
-}
+import { confirm, fail, openBindings } from './lib/terminal'
 
 async function main() {
   const args = parseImportArgs(
@@ -64,10 +35,7 @@ async function main() {
     if (!(await confirm('Write to Cloudflare? [y/N] '))) fail('Aborted.')
   }
 
-  const proxy = await getPlatformProxy<MarginEnv>({
-    configPath: args.remote ? await writeRemoteConfig() : wranglerConfig,
-    remoteBindings: args.remote,
-  })
+  const proxy = await openBindings(args.remote)
   try {
     const missing = await missingTables(proxy.env.DB)
     if (missing.length > 0) {

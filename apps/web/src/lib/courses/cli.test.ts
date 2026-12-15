@@ -85,9 +85,14 @@ describe('missingTables', () => {
     expect(await missingTables(env.DB)).toEqual(['courses', 'cards'])
   })
 
+  it('checks the tables it is given', async () => {
+    expect(await missingTables(env.DB, ['users'])).toEqual(['users'])
+  })
+
   it('lists nothing once migrated', async () => {
     await applyMigrations(env.DB)
     expect(await missingTables(env.DB)).toEqual([])
+    expect(await missingTables(env.DB, ['users', 'sessions'])).toEqual([])
   })
 })
 

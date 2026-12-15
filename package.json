@@ -17,6 +17,8 @@
     "pipeline:test": "cd pipeline && uv run pytest",
     "course:build": "cd pipeline && uv run margin-course build",
     "course:import": "pnpm --filter @margin/web course:import",
+    "user:create": "pnpm --filter @margin/web user:create",
+    "user:password": "pnpm --filter @margin/web user:password",
     "db:migrate": "pnpm --filter @margin/web db:migrate",
     "db:migrate:remote": "pnpm --filter @margin/web db:migrate:remote",
     "ios:gen": "apps/ios/scripts/ios.sh gen",

@@ -38,13 +38,16 @@ export function formatSummary(
 
 const REQUIRED_TABLES = ['courses', 'cards']
 
-/** Which of the tables the import needs are not in the database yet. */
-export async function missingTables(db: D1Database): Promise<string[]> {
+/** Which of `tables` (by default the ones the import needs) are not in the database yet. */
+export async function missingTables(
+  db: D1Database,
+  tables: string[] = REQUIRED_TABLES,
+): Promise<string[]> {
   const { results } = await db
     .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
     .all<{ name: string }>()
   const present = new Set(results.map((row) => row.name))
-  return REQUIRED_TABLES.filter((name) => !present.has(name))
+  return tables.filter((name) => !present.has(name))
 }
 
 type RemoteTarget = { d1_databases?: object[]; r2_buckets?: object[] }

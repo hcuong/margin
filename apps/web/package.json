@@ -14,6 +14,8 @@
     "typecheck": "tsc --noEmit",
     "course:import": "tsx scripts/course-import.ts",
     "course:schema": "tsx scripts/course-schema.ts",
+    "user:create": "tsx scripts/user-create.ts",
+    "user:password": "tsx scripts/user-password.ts",
     "deploy": "vite build && wrangler deploy",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply margin --local",
