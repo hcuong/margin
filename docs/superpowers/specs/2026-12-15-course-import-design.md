@@ -34,8 +34,6 @@ in our tools so teachers and students see something simple.
   will reference `cards` by `(course_id, card_id)`).
 - Editing cards in the app, AI-made courses, decks typed by teachers.
 - Converting media (audio/images are kept as the deck has them).
-- Meaning audio (the 4000 deck's `Meaning_Sound`): not part of the card shape in
-  the classroom-cards spec.
 - The newest Anki package format (`collection.anki21b`, zstd); see Build.
 
 ## Anti-goals
@@ -109,6 +107,7 @@ example = { field = "Explanation", after = "→" }
 translation = "Short Vietnamese"
 ipa = "Transcription"
 word_audio = "Keyword_Sound"
+meaning_audio = "Meaning_Sound"
 example_audio = "Example_Sound"
 image = "Image"
 ```
@@ -181,6 +180,7 @@ Command: `uv run margin-course build <course-id>` (reads
       "translation": "đến nơi",
       "ipa": "/əˈraɪv/",
       "wordAudio": "3f9a…c1.mp3",
+      "meaningAudio": "c41e…09.mp3",
       "exampleAudio": "77d0…2b.mp3",
       "image": "8b20…7e.jpg"
     }
@@ -193,7 +193,8 @@ Command: `uv run margin-course build <course-id>` (reads
   `word`, `meaning`, `example`, `exampleWord` (must occur in `example`).
   Optional: `meaningWord` (must occur in `meaning` when set), `translation`
   (course and card), `ipa`, `wordAudio`,
-  `exampleAudio`, `image`.
+  `meaningAudio`, `exampleAudio`, `image`. (`meaningAudio` isn't used by the
+  card yet; it's kept so later card types can play the meaning.)
 - Card order in the array is the order students meet new cards. Card `id`s are
   unique within the course.
 - Media values are file names in the folder's `media/`, matching
@@ -224,7 +225,7 @@ cards
   id             text not null              -- Anki note guid
   position       integer not null           -- index in course.json
   word, meaning, example, example_word   text not null
-  meaning_word, translation, ipa, word_audio, example_audio, image   text
+  meaning_word, translation, ipa, word_audio, meaning_audio, example_audio, image   text
   hidden         integer (bool) not null default 0
   updated_at     integer (ms) not null
   primary key (course_id, id)
