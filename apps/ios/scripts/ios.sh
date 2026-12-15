@@ -44,10 +44,8 @@ case "${1:-}" in
     xcb test
     test_summary
     ;;
-  lint | format)
-    echo 'not yet' >&2
-    exit 1
-    ;;
+  lint) swift format lint --strict --recursive --configuration .swift-format Margin MarginTests ;;
+  format) swift format format --in-place --recursive --configuration .swift-format Margin MarginTests ;;
   *)
     echo 'usage: ios.sh <gen|build|test|lint|format>' >&2
     exit 2
