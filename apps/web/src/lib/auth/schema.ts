@@ -32,6 +32,9 @@ export const users = sqliteTable('users', {
   banned: integer('banned', { mode: 'boolean' }).default(false),
   banReason: text('ban_reason'),
   banExpires: integer('ban_expires', { mode: 'timestamp_ms' }),
+  // username plugin: students sign in with it; staff have none.
+  username: text('username').unique(),
+  displayUsername: text('display_username'),
 })
 
 export const sessions = sqliteTable(

@@ -11,7 +11,7 @@ async function main() {
   const password = await askNewPassword()
 
   if (args.remote && !args.yes) {
-    console.log(`User:   ${args.email}`)
+    console.log(`User:   ${args.login}`)
     console.log(`Target: ${target}`)
     if (!(await confirm('Set this password on Cloudflare? [y/N] '))) {
       fail('Aborted.')
@@ -20,9 +20,9 @@ async function main() {
 
   const { auth, dispose } = await openAuth(args.remote)
   try {
-    await setPassword(auth, args.email, password)
+    await setPassword(auth, args.login, password)
     console.log(
-      `New password set for ${args.email} (${target}); signed out everywhere.`,
+      `New password set for ${args.login} (${target}); signed out everywhere.`,
     )
   } finally {
     await dispose()

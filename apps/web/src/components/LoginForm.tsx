@@ -1,9 +1,8 @@
 import { useState } from 'react'
-
-export type SignInResult = 'ok' | 'wrong' | 'too-many' | 'error'
+import type { SignInResult } from '#/lib/auth/sign-in'
 
 const messages: Record<Exclude<SignInResult, 'ok'>, string> = {
-  wrong: 'Email or password is wrong.',
+  wrong: 'Username or password is wrong.',
   'too-many': 'Too many tries, wait a minute.',
   error: 'Something went wrong. Try again.',
 }
@@ -15,7 +14,7 @@ export function LoginForm({
   onSignIn,
   onSignedIn,
 }: {
-  onSignIn: (email: string, password: string) => Promise<SignInResult>
+  onSignIn: (login: string, password: string) => Promise<SignInResult>
   onSignedIn: () => void
 }) {
   const [email, setEmail] = useState('')
@@ -43,10 +42,13 @@ export function LoginForm({
       >
         <h1 className="font-book text-2xl font-semibold">Margin</h1>
         <label className="flex flex-col gap-1 text-[0.95rem]">
-          Email
+          Username or email
           <input
-            type="email"
+            type="text"
             autoComplete="username"
+            autoCapitalize="off"
+            autoCorrect="off"
+            spellCheck={false}
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { LoginForm } from './LoginForm'
-import type { SignInResult } from './LoginForm'
+import type { SignInResult } from '#/lib/auth/sign-in'
 
 async function submit(result: SignInResult) {
   const onSignIn = vi.fn(() => Promise.resolve(result))
   const onSignedIn = vi.fn()
   render(<LoginForm onSignIn={onSignIn} onSignedIn={onSignedIn} />)
-  fireEvent.change(screen.getByLabelText('Email'), {
+  fireEvent.change(screen.getByLabelText('Username or email'), {
     target: { value: ' Ada@Example.com ' },
   })
   fireEvent.change(screen.getByLabelText('Password'), {
@@ -26,7 +26,9 @@ describe('LoginForm', () => {
 
   it('never says which of the two was wrong', async () => {
     const { onSignedIn } = await submit('wrong')
-    expect(await screen.findByText('Email or password is wrong.')).toBeTruthy()
+    expect(
+      await screen.findByText('Username or password is wrong.'),
+    ).toBeTruthy()
     expect(onSignedIn).not.toHaveBeenCalled()
   })
 

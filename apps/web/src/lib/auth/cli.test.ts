@@ -5,7 +5,7 @@ describe('parseUserCreateArgs', () => {
   it('reads the email and defaults to a local student', () => {
     expect(parseUserCreateArgs(['a@example.com'])).toEqual({
       email: 'a@example.com',
-      role: 'student',
+      roles: ['student'],
       remote: false,
       yes: false,
     })
@@ -16,15 +16,25 @@ describe('parseUserCreateArgs', () => {
       parseUserCreateArgs(['--remote', 'a@example.com', '--yes', '--admin']),
     ).toEqual({
       email: 'a@example.com',
-      role: 'admin',
+      roles: ['admin'],
       remote: true,
       yes: true,
     })
   })
 
+  it('reads --teacher, alone or with --admin', () => {
+    expect(parseUserCreateArgs(['a@example.com', '--teacher'])).toMatchObject({
+      roles: ['teacher'],
+    })
+    expect(
+      parseUserCreateArgs(['--teacher', 'a@example.com', '--admin']),
+    ).toMatchObject({ roles: ['admin', 'teacher'] })
+  })
+
   it('needs exactly one email', () => {
     expect(parseUserCreateArgs([])).toEqual({
-      error: 'usage: pnpm user:create <email> [--admin] [--remote] [--yes]',
+      error:
+        'usage: pnpm user:create <email> [--admin] [--teacher] [--remote] [--yes]',
     })
     expect(
       parseUserCreateArgs(['a@example.com', 'b@example.com']),
@@ -38,19 +48,23 @@ describe('parseUserCreateArgs', () => {
   })
 
   it('refuses unknown options', () => {
-    expect(parseUserCreateArgs(['a@example.com', '--teacher'])).toEqual({
-      error: 'unknown option: --teacher',
+    expect(parseUserCreateArgs(['a@example.com', '--student'])).toEqual({
+      error: 'unknown option: --student',
     })
   })
 })
 
 describe('parseUserPasswordArgs', () => {
-  it('reads the email, --remote and --yes', () => {
+  it('reads an email, --remote and --yes', () => {
     expect(parseUserPasswordArgs(['a@example.com', '--remote'])).toEqual({
-      email: 'a@example.com',
+      login: 'a@example.com',
       remote: true,
       yes: false,
     })
+  })
+
+  it('takes a username too', () => {
+    expect(parseUserPasswordArgs(['minh'])).toMatchObject({ login: 'minh' })
   })
 
   it('has no --admin', () => {
@@ -59,9 +73,9 @@ describe('parseUserPasswordArgs', () => {
     })
   })
 
-  it('needs an email', () => {
+  it('needs an email or username', () => {
     expect(parseUserPasswordArgs([])).toEqual({
-      error: 'usage: pnpm user:password <email> [--remote] [--yes]',
+      error: 'usage: pnpm user:password <email-or-username> [--remote] [--yes]',
     })
   })
 })

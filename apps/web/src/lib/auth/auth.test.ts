@@ -5,7 +5,13 @@ import { requireAdmin } from './access'
 import { isRole } from './roles'
 import { createAuth } from './server'
 import type { Auth } from './server'
-import { createUser, setPassword } from './users'
+import {
+  UsernameTakenError,
+  createUser,
+  findUser,
+  setPassword,
+  suggestFreeUsername,
+} from './users'
 
 const BASE_URL = 'http://localhost:3001'
 
@@ -197,5 +203,89 @@ describe('setPassword', () => {
     await expect(setPassword(auth, admin.email, 'short')).rejects.toThrow(
       /at least 8/,
     )
+  })
+})
+
+describe('usernames', () => {
+  const student = {
+    username: 'Minh.Nguyen',
+    name: 'Nguyễn Minh',
+    password: 'correct horse',
+    role: 'student' as const,
+  }
+
+  async function signInByUsername(username: string, password: string) {
+    const { headers } = await auth.api.signInUsername({
+      body: { username, password },
+      returnHeaders: true,
+    })
+    const cookie = headers
+      .getSetCookie()
+      .map((c) => c.split(';')[0])
+      .join('; ')
+    return new Headers({ cookie })
+  }
+
+  it('makes a student with a username and a placeholder email', async () => {
+    const user = await createUser(auth, student)
+    expect(user).toMatchObject({
+      username: 'minh.nguyen',
+      email: 'minh.nguyen@students.invalid',
+      role: 'student',
+    })
+    const headers = await signInByUsername('MINH.NGUYEN', 'correct horse')
+    const session = await auth.api.getSession({ headers })
+    expect(session?.user.name).toBe('Nguyễn Minh')
+  })
+
+  it('refuses a bad or taken username', async () => {
+    await expect(
+      createUser(auth, { ...student, username: 'mi' }),
+    ).rejects.toThrow(/3–30/)
+    await createUser(auth, student)
+    const error = await createUser(auth, student).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(UsernameTakenError)
+    expect((error as UsernameTakenError).suggestion).toBe('minh.nguyen2')
+  })
+
+  it('suggests the first free name', async () => {
+    await createUser(auth, { ...student, username: 'minh' })
+    await createUser(auth, { ...student, username: 'minh2' })
+    expect(await suggestFreeUsername(auth, 'minh')).toBe('minh3')
+  })
+
+  it('makes staff with two roles', async () => {
+    const user = await createUser(auth, {
+      ...admin,
+      role: ['admin', 'teacher'],
+    })
+    expect(user.role).toBe('admin,teacher')
+  })
+
+  it('finds users by username or email', async () => {
+    await createUser(auth, student)
+    await createUser(auth, admin)
+    expect((await findUser(auth, ' Minh.Nguyen '))?.name).toBe('Nguyễn Minh')
+    expect((await findUser(auth, 'ADMIN@example.com'))?.name).toBe('Ada')
+    expect(await findUser(auth, 'nobody')).toBeNull()
+  })
+
+  it('sets a password by username', async () => {
+    await createUser(auth, student)
+    await setPassword(auth, 'minh.nguyen', 'new password!')
+    await expect(
+      signInByUsername('minh.nguyen', 'new password!'),
+    ).resolves.toBeDefined()
+  })
+
+  it('has no username lookup endpoint', async () => {
+    const response = await auth.handler(
+      new Request(`${BASE_URL}/api/auth/is-username-available`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: BASE_URL },
+        body: JSON.stringify({ username: 'minh.nguyen' }),
+      }),
+    )
+    expect(response.status).toBe(404)
   })
 })

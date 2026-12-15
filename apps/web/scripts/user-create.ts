@@ -13,7 +13,7 @@ async function main() {
   const password = await askNewPassword()
 
   if (args.remote && !args.yes) {
-    console.log(`User:   ${args.email} (${name}, ${args.role})`)
+    console.log(`User:   ${args.email} (${name}, ${args.roles.join(', ')})`)
     console.log(`Target: ${target}`)
     if (!(await confirm('Create this user on Cloudflare? [y/N] '))) {
       fail('Aborted.')
@@ -26,7 +26,7 @@ async function main() {
       email: args.email,
       name,
       password,
-      role: args.role,
+      role: args.roles,
     })
     console.log(`Created ${user.role} ${user.email} (${target}).`)
   } finally {

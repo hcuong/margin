@@ -8,7 +8,7 @@ describe('safeRedirect', () => {
     )
   })
 
-  it('falls back to /admin for anything else', () => {
+  it('falls back to / for anything else', () => {
     for (const value of [
       undefined,
       '',
@@ -19,7 +19,7 @@ describe('safeRedirect', () => {
       '/\tevil',
       42,
     ]) {
-      expect(safeRedirect(value)).toBe('/admin')
+      expect(safeRedirect(value)).toBe('/')
     }
   })
 })
