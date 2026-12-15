@@ -12,6 +12,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "course:schema": "tsx scripts/course-schema.ts",
     "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
@@ -22,7 +23,8 @@
     "@tanstack/react-start": "1.170.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "tailwindcss": "^4.1.18"
+    "tailwindcss": "^4.1.18",
+    "zod": "^4"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.26.0",
@@ -34,6 +36,7 @@
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9.20.0",
     "jsdom": "^31.0.1",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.2",
     "vite": "^8.0.0",
     "vitest": "^5.1.2",
