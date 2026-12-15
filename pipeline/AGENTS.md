@@ -28,8 +28,8 @@ to `pipeline/`), `language`, `license`, optional `translation`, `test_only`
 (default false), `note_type` (needed only if the deck has several), `order`
 (numeric Anki field; default is note creation order).
 
-`[fields]` maps card parts to Anki field names: `word` and `meaning` are
-required; `example`, `translation`, `ipa`, `word_audio`, `meaning_audio`,
+`[fields]` maps card parts to Anki field names: `word`, `meaning` and `example`
+are required; `translation`, `ipa`, `word_audio`, `meaning_audio`,
 `example_audio`, `image` are optional. A mapping is a field name, or
 `{ field = "Explanation", before = "→" }` / `{ ..., after = "→" }` to take the
 text before or after the first occurrence of a separator. See

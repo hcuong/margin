@@ -100,7 +100,7 @@ test_only = true                    # default false
 note_type = "4000Book1"             # needed only if the deck has several note types
 order = "№"                         # optional numeric field; default: note creation order
 
-[fields]                            # Anki field names; word and meaning required
+[fields]                            # Anki field names; word, meaning and example required
 word = "Keyword"
 meaning = { field = "Explanation", before = "→" }
 example = { field = "Explanation", after = "→" }
