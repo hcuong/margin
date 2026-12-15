@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { createTestEnv } from '#/lib/testing/cf-env'
-import { cards, courses } from '#/lib/db/schema'
+import { cardStates, cards, courses, reviews, users } from '#/lib/db/schema'
 
 const course = {
   id: 'demo',
@@ -88,5 +88,42 @@ describe('schema', () => {
     ]) {
       expect(names).toContain(table)
     }
+  })
+
+  it('stores a card state and a review and reads them back', async () => {
+    const db = drizzle(env.env.DB)
+    await db.insert(users).values({ id: 'u1', name: 'Ada', email: 'a@x.test' })
+    const state = {
+      userId: 'u1',
+      courseId: 'demo',
+      cardId: 'guid-1',
+      due: 1_700_086_400_000,
+      stability: 2.3,
+      difficulty: 6.4,
+      state: 2,
+      status: 'review',
+      scheduledDays: 1,
+      learningStep: 0,
+      reps: 1,
+      lapses: 0,
+      lastReview: 1_700_000_000_000,
+      firstDay: '2023-11-14',
+    }
+    await db.insert(cardStates).values(state)
+    expect(await db.select().from(cardStates)).toEqual([state])
+
+    const review = {
+      id: 'r1',
+      userId: 'u1',
+      courseId: 'demo',
+      cardId: 'guid-1',
+      reviewedAt: 1_700_000_000_000,
+      day: '2023-11-14',
+      rating: 3,
+      answer: 'cat',
+      durationMs: 4200,
+    }
+    await db.insert(reviews).values(review)
+    expect(await db.select().from(reviews)).toEqual([review])
   })
 })

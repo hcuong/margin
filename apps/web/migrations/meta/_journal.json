@@ -15,6 +15,13 @@
       "when": 1797313787472,
       "tag": "0001_quick_black_tom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797315894794,
+      "tag": "0002_grey_invaders",
+      "breakpoints": true
     }
   ]
 }

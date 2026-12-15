@@ -35,6 +35,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwindcss": "^4.1.18",
+    "ts-fsrs": "^6.0.1",
     "zod": "^4"
   },
   "devDependencies": {
