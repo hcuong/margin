@@ -61,8 +61,27 @@ Never edit an applied migration; add a new one.
   `/login?redirect=…` and non-admins to `/no-access`. That guard only decides
   where people go: every admin server function (`src/lib/admin/functions.ts`)
   calls `requireAdmin` itself. Keep it that way for new ones.
-- Card views (`src/components/cards/`) are display only, for the admin preview
-  now and the study screen later.
+- Card views (`src/components/cards/`) are display only, shared by the admin
+  preview and the study screen.
+
+## Study
+
+- `/study/$courseId` (`src/routes/study.$courseId.tsx`) is Today → session →
+  summary. It renders in the browser only (`ssr: false`) because days depend
+  on the browser's time zone, which every study call sends.
+- Learning logic is pure, in `src/lib/learning/`: grading (`grade.ts`), days
+  starting at 4 a.m. local (`days.ts`), FSRS-6 via ts-fsrs with whole-day
+  intervals only (`scheduler.ts`), the session queue with same-session
+  repeats and the 100-review cap (`session.ts`).
+- `src/lib/study/`: queries (`queries.ts`), server functions
+  (`functions.ts`, each checks sign-in and `canStudy` itself) and
+  `canStudy` (`access.ts`, admins only until classes exist).
+- Tables: `card_states` (one FSRS state per user and card) and `reviews` (one
+  row per answer, never updated, with the student's local `day`). The server
+  grades every answer; the browser's grade is only for display.
+- The browser saves answers in the background (`src/components/study/saver.ts`)
+  with ids it makes, so a retried save is stored once. React mounts twice in
+  dev: anything opened in an effect must survive close-then-open.
 
 ## Courses and media
 
