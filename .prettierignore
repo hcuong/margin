@@ -9,3 +9,5 @@ pipeline/uv.lock
 **/course.schema.json
 **/worker-configuration.d.ts
 **/migrations/meta
+apps/ios/build
+apps/ios/Margin.xcodeproj

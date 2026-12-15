@@ -18,7 +18,12 @@
     "course:build": "cd pipeline && uv run margin-course build",
     "course:import": "pnpm --filter @margin/web course:import",
     "db:migrate": "pnpm --filter @margin/web db:migrate",
-    "db:migrate:remote": "pnpm --filter @margin/web db:migrate:remote"
+    "db:migrate:remote": "pnpm --filter @margin/web db:migrate:remote",
+    "ios:gen": "apps/ios/scripts/ios.sh gen",
+    "ios:build": "apps/ios/scripts/ios.sh build",
+    "ios:test": "apps/ios/scripts/ios.sh test",
+    "ios:lint": "apps/ios/scripts/ios.sh lint",
+    "ios:format": "apps/ios/scripts/ios.sh format"
   },
   "devDependencies": {
     "@tanstack/eslint-config": "0.5.0",

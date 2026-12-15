@@ -29,3 +29,8 @@ __pycache__/
 *.jpeg
 *.png
 *.webp
+
+# iOS: the Xcode project is generated from apps/ios/project.yml
+apps/ios/Margin.xcodeproj/
+apps/ios/build/
+xcuserdata/
