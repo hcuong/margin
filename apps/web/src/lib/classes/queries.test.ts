@@ -1,0 +1,193 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { drizzle } from 'drizzle-orm/d1'
+import { createTestEnv } from '#/lib/testing/cf-env'
+import { classMembers, courses, users } from '#/lib/db/schema'
+import {
+  classesOf,
+  createClass,
+  findClassByCode,
+  getClass,
+  isStudentOf,
+  isTeacherOf,
+  joinClass,
+  listStudents,
+  listTeacherClasses,
+  newJoinCode,
+  removeStudent,
+  setJoining,
+  setNewPerDay,
+  teachableCourses,
+  userRole,
+} from './queries'
+
+let env: Awaited<ReturnType<typeof createTestEnv>>
+let db: D1Database
+
+const course = (id: string, testOnly: boolean, importedAt = 1) => ({
+  id,
+  title: `Course ${id}`,
+  language: 'en',
+  translation: 'vi',
+  license: 'ours',
+  testOnly,
+  format: 1,
+  importedAt,
+})
+
+beforeEach(async () => {
+  env = await createTestEnv()
+  db = env.env.DB
+  const orm = drizzle(db)
+  await orm.insert(users).values([
+    { id: 't1', name: 'Ms. Lan', email: 'lan@example.com', role: 'teacher' },
+    { id: 't2', name: 'Mr. Bao', email: 'bao@example.com', role: 'teacher' },
+    {
+      id: 's1',
+      name: 'Nguyễn Minh',
+      email: 'minh@students.invalid',
+      username: 'minh',
+      role: 'student',
+    },
+    {
+      id: 's2',
+      name: 'An',
+      email: 'an@students.invalid',
+      username: 'an',
+      role: 'student',
+    },
+  ])
+  await orm
+    .insert(courses)
+    .values([course('real', false, 2), course('test', true, 1)])
+})
+afterEach(async () => {
+  await env.dispose()
+})
+
+const make = (teacherId = 't1', name = '10A1 English', now = 1000) =>
+  createClass(db, { teacherId, name, courseId: 'real', newPerDay: 10, now })
+
+describe('createClass and listTeacherClasses', () => {
+  it('makes a class with a code and lists it with its student count', async () => {
+    const made = await make()
+    expect(made.joinCode).toMatch(/^[A-Z2-9]{8}$/)
+    await make('t1', '10A2 English', 2000)
+    await make('t2', 'Other')
+    await joinClass(db, { classId: made.id, userId: 's1', now: 1 })
+
+    const list = await listTeacherClasses(db, 't1')
+    expect(list.map((c) => c.name)).toEqual(['10A2 English', '10A1 English'])
+    expect(list[1]).toMatchObject({
+      id: made.id,
+      courseTitle: 'Course real',
+      joinCode: made.joinCode,
+      joining: true,
+      newPerDay: 10,
+      studentCount: 1,
+    })
+  })
+})
+
+describe('getClass', () => {
+  it('has the course and teacher, or is null', async () => {
+    const made = await make()
+    expect(await getClass(db, made.id)).toMatchObject({
+      name: '10A1 English',
+      teacherId: 't1',
+      teacherName: 'Ms. Lan',
+      courseId: 'real',
+      courseTitle: 'Course real',
+    })
+    expect(await getClass(db, 'nope')).toBeNull()
+  })
+})
+
+describe('joining', () => {
+  it('finds a class by code and joins once', async () => {
+    const made = await make()
+    expect(await findClassByCode(db, made.joinCode)).toEqual({
+      id: made.id,
+      name: '10A1 English',
+      teacherName: 'Ms. Lan',
+      courseTitle: 'Course real',
+      joining: true,
+    })
+    expect(await findClassByCode(db, 'ZZZZZZZZ')).toBeNull()
+    expect(
+      await joinClass(db, { classId: made.id, userId: 's1', now: 5 }),
+    ).toBe('joined')
+    expect(
+      await joinClass(db, { classId: made.id, userId: 's1', now: 6 }),
+    ).toBe('already')
+    expect(await listStudents(db, made.id)).toEqual([
+      { userId: 's1', name: 'Nguyễn Minh', username: 'minh', joinedAt: 5 },
+    ])
+  })
+
+  it('lists a student’s classes', async () => {
+    const a = await make()
+    await make('t2', 'Not mine')
+    await joinClass(db, { classId: a.id, userId: 's1', now: 5 })
+    expect(await classesOf(db, 's1')).toEqual([
+      {
+        id: a.id,
+        name: '10A1 English',
+        teacherName: 'Ms. Lan',
+        courseId: 'real',
+        courseTitle: 'Course real',
+      },
+    ])
+    expect(await classesOf(db, 's2')).toEqual([])
+  })
+
+  it('closes joining and replaces the code', async () => {
+    const made = await make()
+    await setJoining(db, made.id, false)
+    expect((await findClassByCode(db, made.joinCode))?.joining).toBe(false)
+    const code = await newJoinCode(db, made.id)
+    expect(code).not.toBe(made.joinCode)
+    expect(await findClassByCode(db, made.joinCode)).toBeNull()
+    expect((await findClassByCode(db, code))?.id).toBe(made.id)
+  })
+
+  it('removes a student from the class only', async () => {
+    const made = await make()
+    await joinClass(db, { classId: made.id, userId: 's1', now: 5 })
+    await removeStudent(db, made.id, 's1')
+    expect(await listStudents(db, made.id)).toEqual([])
+    expect(await drizzle(db).select().from(classMembers)).toEqual([])
+    expect(await userRole(db, 's1')).toBe('student')
+  })
+
+  it('sets new cards per day', async () => {
+    const made = await make()
+    await setNewPerDay(db, made.id, 20)
+    expect((await getClass(db, made.id))?.newPerDay).toBe(20)
+  })
+})
+
+describe('ownership', () => {
+  it('knows who teaches a class and whose students are whose', async () => {
+    const mine = await make()
+    const theirs = await make('t2', 'Other')
+    await joinClass(db, { classId: theirs.id, userId: 's2', now: 1 })
+    await joinClass(db, { classId: mine.id, userId: 's1', now: 1 })
+    expect(await isTeacherOf(db, 't1', mine.id)).toBe(true)
+    expect(await isTeacherOf(db, 't1', theirs.id)).toBe(false)
+    expect(await isStudentOf(db, 't1', 's1')).toBe(true)
+    expect(await isStudentOf(db, 't1', 's2')).toBe(false)
+  })
+})
+
+describe('teachableCourses', () => {
+  it('hides test-only courses unless asked', async () => {
+    expect((await teachableCourses(db, false)).map((c) => c.id)).toEqual([
+      'real',
+    ])
+    expect(await teachableCourses(db, true)).toEqual([
+      { id: 'real', title: 'Course real', testOnly: false },
+      { id: 'test', title: 'Course test', testOnly: true },
+    ])
+  })
+})

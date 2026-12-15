@@ -124,5 +124,40 @@ export const reviews = sqliteTable(
   ],
 )
 
+// A teacher's class: one course, a join code, and how many new cards a day.
+export const classes = sqliteTable('classes', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  teacherId: text('teacher_id')
+    .notNull()
+    .references(() => users.id),
+  courseId: text('course_id')
+    .notNull()
+    .references(() => courses.id),
+  // Upper case, no dash (shown as ABCD-EFGH).
+  joinCode: text('join_code').notNull().unique(),
+  // Whether new students can join with the code.
+  joining: integer('joining', { mode: 'boolean' }).notNull().default(true),
+  newPerDay: integer('new_per_day').notNull().default(10),
+  createdAt: integer('created_at').notNull(),
+})
+
+export const classMembers = sqliteTable(
+  'class_members',
+  {
+    classId: text('class_id')
+      .notNull()
+      .references(() => classes.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    joinedAt: integer('joined_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.classId, table.userId] }),
+    index('class_members_user').on(table.userId),
+  ],
+)
+
 // Better Auth's tables live with the auth code.
 export * from '../auth/schema'
