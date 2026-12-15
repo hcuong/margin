@@ -73,4 +73,20 @@ describe('schema', () => {
       )
     expect(String(error?.cause)).toMatch(/UNIQUE constraint failed/)
   })
+
+  it('has the auth tables', async () => {
+    const { results } = await env.env.DB.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    ).all<{ name: string }>()
+    const names = results.map((row) => row.name)
+    for (const table of [
+      'users',
+      'sessions',
+      'accounts',
+      'verifications',
+      'rate_limits',
+    ]) {
+      expect(names).toContain(table)
+    }
+  })
 })

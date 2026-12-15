@@ -124,11 +124,7 @@
       "indexes": {
         "cards_course_hidden_position": {
           "name": "cards_course_hidden_position",
-          "columns": [
-            "course_id",
-            "hidden",
-            "position"
-          ],
+          "columns": ["course_id", "hidden", "position"],
           "isUnique": false
         }
       },
@@ -137,22 +133,15 @@
           "name": "cards_course_id_courses_id_fk",
           "tableFrom": "cards",
           "tableTo": "courses",
-          "columnsFrom": [
-            "course_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["course_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "cards_course_id_id_pk": {
-          "columns": [
-            "course_id",
-            "id"
-          ],
+          "columns": ["course_id", "id"],
           "name": "cards_course_id_id_pk"
         }
       },
