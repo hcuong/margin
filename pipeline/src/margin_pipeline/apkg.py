@@ -38,14 +38,16 @@ def read_package(path: Path) -> Package:
         with zipfile.ZipFile(path) as zf:
             names = set(zf.namelist())
             # Modern Anki's "older versions" export keeps the real data in
-            # collection.anki21 and a dummy collection.anki2, so anki21 wins.
-            collection = next(
-                (n for n in ("collection.anki21", "collection.anki2") if n in names),
-                None,
-            )
-            if collection is None:
-                if "collection.anki21b" in names:
-                    raise PackageError(NEWEST_FORMAT_MESSAGE)
+            # collection.anki21 (plus a dummy collection.anki2), so anki21 wins.
+            # The newest-format export has anki21b plus a dummy collection.anki2,
+            # so anki21b must be checked before falling back to anki2.
+            if "collection.anki21" in names:
+                collection = "collection.anki21"
+            elif "collection.anki21b" in names:
+                raise PackageError(NEWEST_FORMAT_MESSAGE)
+            elif "collection.anki2" in names:
+                collection = "collection.anki2"
+            else:
                 raise PackageError(f"{path}: no Anki collection found in the package")
             notes = _read_notes(zf.read(collection))
             media_map = json.loads(zf.read("media")) if "media" in names else {}

@@ -60,6 +60,21 @@ def test_anki21b_only_is_rejected(tmp_path: Path) -> None:
     assert str(error.value) == NEWEST_FORMAT
 
 
+def test_anki21b_with_dummy_anki2_is_rejected(tmp_path: Path) -> None:
+    # Anki's latest-format export ships a placeholder collection.anki2.
+    path = make_apkg(
+        tmp_path / "deck.apkg",
+        [{"Front": "Please update Anki to read this deck."}],
+        fields=["Front"],
+        collection="collection.anki2",
+    )
+    with zipfile.ZipFile(path, "a") as zf:
+        zf.writestr("collection.anki21b", b"zstd bytes")
+    with pytest.raises(PackageError) as error:
+        read_package(path)
+    assert str(error.value) == NEWEST_FORMAT
+
+
 def test_not_a_collection_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "deck.apkg"
     with zipfile.ZipFile(path, "w") as zf:
