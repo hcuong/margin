@@ -75,8 +75,18 @@ async function main() {
         `missing tables (${missing.join(', ')}): run \`pnpm db:migrate\` (or \`db:migrate:remote\`) first`,
       )
     }
-    const summary = await importCourse(proxy.env, course, (name) =>
-      readFile(join(args.folder, 'media', name)),
+    const summary = await importCourse(
+      proxy.env,
+      course,
+      (name) => readFile(join(args.folder, 'media', name)),
+      Date.now(),
+      {
+        onProgress: ({ uploaded, total }) => {
+          if (uploaded % 100 === 0 || uploaded === total) {
+            console.log(`media: ${uploaded}/${total} uploaded`)
+          }
+        },
+      },
     )
     console.log(formatSummary(summary, target))
   } finally {

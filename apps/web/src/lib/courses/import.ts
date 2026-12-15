@@ -15,7 +15,13 @@ export type ImportSummary = {
   mediaExisting: number
 }
 
+export type ImportOptions = {
+  /** Called after each media file is uploaded. The library never prints. */
+  onProgress?: (event: { uploaded: number; total: number }) => void
+}
+
 const BATCH_SIZE = 50
+const MEDIA_CONCURRENCY = 8
 const CACHE_CONTROL = 'public, max-age=31536000, immutable'
 
 const MEDIA_FIELDS = [
@@ -35,6 +41,42 @@ export function courseMedia(course: Course): string[] {
     }
   }
   return [...names]
+}
+
+/** Keys of every object under `media/`, read a page at a time. */
+async function listMedia(bucket: R2Bucket): Promise<Set<string>> {
+  const keys = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const page = await bucket.list({ prefix: 'media/', cursor })
+    for (const object of page.objects) keys.add(object.key)
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor)
+  return keys
+}
+
+/** Runs `task` on every item, at most `limit` at a time; stops at the first error. */
+async function runPool<T>(
+  items: T[],
+  limit: number,
+  task: (item: T) => Promise<void>,
+): Promise<void> {
+  let next = 0
+  let failed = false
+  const worker = async () => {
+    while (!failed && next < items.length) {
+      const item = items[next++]
+      try {
+        await task(item)
+      } catch (error) {
+        failed = true
+        throw error
+      }
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker),
+  )
 }
 
 const CARD_FIELDS = [
@@ -72,6 +114,7 @@ export async function importCourse(
   course: Course,
   readMedia: (name: string) => Promise<Uint8Array>,
   now: number = Date.now(),
+  options: ImportOptions = {},
 ): Promise<ImportSummary> {
   const summary: ImportSummary = {
     cardsAdded: 0,
@@ -82,20 +125,23 @@ export async function importCourse(
     mediaExisting: 0,
   }
 
-  for (const name of courseMedia(course)) {
-    const key = `media/${name}`
-    if (await env.MEDIA.head(key)) {
-      summary.mediaExisting++
-      continue
-    }
-    await env.MEDIA.put(key, await readMedia(name), {
+  const wanted = courseMedia(course)
+  const inBucket = await listMedia(env.MEDIA)
+  const missing = wanted.filter((name) => !inBucket.has(`media/${name}`))
+  summary.mediaExisting = wanted.length - missing.length
+  await runPool(missing, MEDIA_CONCURRENCY, async (name) => {
+    await env.MEDIA.put(`media/${name}`, await readMedia(name), {
       httpMetadata: {
         contentType: contentTypeFor(name),
         cacheControl: CACHE_CONTROL,
       },
     })
     summary.mediaUploaded++
-  }
+    options.onProgress?.({
+      uploaded: summary.mediaUploaded,
+      total: missing.length,
+    })
+  })
 
   const db = drizzle(env.DB)
   const courseRow = {

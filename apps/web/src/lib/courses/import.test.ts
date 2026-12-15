@@ -178,4 +178,109 @@ describe('importCourse', () => {
     expect(summary.cardsAdded).toBe(120)
     expect(await rows()).toHaveLength(120)
   })
+
+  describe('media upload', () => {
+    const bigCourse = (count: number): Course => {
+      const base = makeCourse()
+      return {
+        ...base,
+        cards: Array.from({ length: count }, (_, i) => ({
+          ...base.cards[2],
+          id: `n${i}`,
+          word: `w${i}`,
+          example: `w${i}`,
+          exampleWord: `w${i}`,
+          wordAudio: `${i.toString(16).padStart(64, '0')}.mp3`,
+        })),
+      }
+    }
+
+    it('uploads every file once, with bounded concurrency', async () => {
+      const course = bigCourse(20)
+      let active = 0
+      let peak = 0
+      const slowRead = async (name: string) => {
+        active++
+        peak = Math.max(peak, active)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+        active--
+        return readMedia(name)
+      }
+      const first = await importCourse(env, course, slowRead, 1000)
+      expect(first).toMatchObject({ mediaUploaded: 20, mediaExisting: 0 })
+      expect(peak).toBeGreaterThan(1)
+      expect(peak).toBeLessThanOrEqual(8)
+      const listed = await env.MEDIA.list({ prefix: 'media/' })
+      expect(listed.objects).toHaveLength(20)
+
+      const again = await importCourse(env, course, readMedia, 2000)
+      expect(again).toMatchObject({ mediaUploaded: 0, mediaExisting: 20 })
+    })
+
+    it('stores the content type and cache control', async () => {
+      await importCourse(env, makeCourse(), readMedia, 1000)
+      const object = await env.MEDIA.head(`media/${mp3('a')}`)
+      expect(object?.httpMetadata).toMatchObject({
+        contentType: 'audio/mpeg',
+        cacheControl: 'public, max-age=31536000, immutable',
+      })
+    })
+
+    it('reports progress up to the number of missing files', async () => {
+      const course = bigCourse(20)
+      await env.MEDIA.put(`media/${course.cards[0].wordAudio}`, 'x')
+      const events: { uploaded: number; total: number }[] = []
+      const summary = await importCourse(env, course, readMedia, 1000, {
+        onProgress: (event) => events.push(event),
+      })
+      expect(summary).toMatchObject({ mediaUploaded: 19, mediaExisting: 1 })
+      expect(events.length).toBeGreaterThan(0)
+      expect(events.every((e) => e.total === 19)).toBe(true)
+      expect(events.map((e) => e.uploaded)).toEqual(
+        [...events.map((e) => e.uploaded)].sort((a, b) => a - b),
+      )
+      expect(events.at(-1)).toEqual({ uploaded: 19, total: 19 })
+    })
+
+    it('does not report progress when nothing is missing', async () => {
+      await importCourse(env, makeCourse(), readMedia, 1000)
+      const events: unknown[] = []
+      await importCourse(env, makeCourse(), readMedia, 2000, {
+        onProgress: (event) => events.push(event),
+      })
+      expect(events).toEqual([])
+    })
+
+    it('finds existing files by listing, not one head per file', async () => {
+      const heads: string[] = []
+      const media = env.MEDIA
+      const spy = new Proxy(media, {
+        get(target, prop) {
+          if (prop === 'head') {
+            return (key: string) => {
+              heads.push(key)
+              return target.head(key)
+            }
+          }
+          const value = Reflect.get(target, prop, target)
+          return typeof value === 'function' ? value.bind(target) : value
+        },
+      })
+      await importCourse({ ...env, MEDIA: spy }, makeCourse(), readMedia, 1000)
+      expect(heads).toEqual([])
+    })
+
+    it('pages through the listing when the bucket holds many objects', async () => {
+      // Fillers sort before the course's files, so they fill the first page.
+      for (let i = 0; i < 1001; i++) {
+        await env.MEDIA.put(`media/0-${String(i).padStart(5, '0')}`, 'x')
+      }
+      const course = makeCourse()
+      for (const name of courseMedia(course)) {
+        await env.MEDIA.put(`media/${name}`, 'x')
+      }
+      const summary = await importCourse(env, course, readMedia, 1000)
+      expect(summary).toMatchObject({ mediaUploaded: 0, mediaExisting: 3 })
+    })
+  })
 })

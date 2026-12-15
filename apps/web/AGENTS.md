@@ -23,7 +23,10 @@ Declared in `wrangler.jsonc`:
 `worker-configuration.d.ts` is generated from `wrangler.jsonc`; after changing
 bindings run `pnpm cf-typegen` and commit the result. While the real D1 database
 does not exist yet, `database_id` in `wrangler.jsonc` is a placeholder; local
-dev and tests don't need the real one.
+dev and tests don't need the real one. Local D1 state is keyed by `database_id`,
+so after you replace the placeholder with the real ID, `pnpm dev` and local
+imports see a new, empty local database: re-run `pnpm db:migrate` and re-import
+local courses (`pnpm course:import pipeline/out/<id>`).
 
 ## Database and migrations
 
