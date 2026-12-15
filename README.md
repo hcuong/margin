@@ -14,4 +14,12 @@ uv sync --project pipeline
 pnpm dev          # http://localhost:3001
 ```
 
+To try a course locally (needs a deck you may use, in `pipeline/decks/`):
+
+```
+pnpm course:build <id>
+pnpm db:migrate
+pnpm course:import pipeline/out/<id>
+```
+
 See `AGENTS.md` for the layout, commands and conventions.

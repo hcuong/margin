@@ -34,17 +34,21 @@ and is not a pnpm package.
 
 Run from the repo root:
 
-| Command              | What it does                                 |
-| -------------------- | -------------------------------------------- |
-| `pnpm install`       | Install all JS dependencies                  |
-| `pnpm dev`           | Start the web app at http://localhost:3001   |
-| `pnpm build`         | Build every package                          |
-| `pnpm test`          | Run every package's Vitest tests             |
-| `pnpm typecheck`     | `tsc --noEmit` in every package              |
-| `pnpm lint`          | ESLint in every package                      |
-| `pnpm format`        | Prettier write, whole repo                   |
-| `pnpm check`         | Prettier check, whole repo                   |
-| `pnpm pipeline:test` | Run the pipeline's pytest suite (needs `uv`) |
+| Command                                          | What it does                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------ |
+| `pnpm install`                                   | Install all JS dependencies                                  |
+| `pnpm dev`                                       | Start the web app at http://localhost:3001                   |
+| `pnpm build`                                     | Build every package                                          |
+| `pnpm test`                                      | Run every package's Vitest tests                             |
+| `pnpm typecheck`                                 | `tsc --noEmit` in every package                              |
+| `pnpm lint`                                      | ESLint in every package                                      |
+| `pnpm format`                                    | Prettier write, whole repo                                   |
+| `pnpm check`                                     | Prettier check, whole repo                                   |
+| `pnpm pipeline:test`                             | Run the pipeline's pytest suite (needs `uv`)                 |
+| `pnpm course:build <id>`                         | Build `pipeline/courses/<id>.toml` into `pipeline/out/<id>/` |
+| `pnpm course:import <folder> [--remote] [--yes]` | Load a built course into D1/R2 (local unless `--remote`)     |
+| `pnpm db:migrate`                                | Apply D1 migrations to the local database                    |
+| `pnpm db:migrate:remote`                         | Apply D1 migrations to the real Cloudflare database          |
 
 Before calling work done: `pnpm test && pnpm typecheck && pnpm lint && pnpm check`
 (plus `pnpm pipeline:test` if `pipeline/` changed).
@@ -56,12 +60,17 @@ Before calling work done: `pnpm test && pnpm typecheck && pnpm lint && pnpm chec
   database imports, so it is easy to test and easy to move later.
 - **Auth** → its own folder, `apps/web/src/lib/auth/`. It is the most likely
   thing to be shared with future products, so keep it self-contained.
-- **Database** (D1 schema, queries) → in `apps/web` until a second app needs it,
-  then `packages/db`.
-- **Courses:** Python builds `pipeline/out/<course>/` (`course.json` + media). A
-  TypeScript publish script in `apps/web` loads it into D1/R2. `apps/web` owns
-  the `course.json` schema and exports a JSON Schema file that the pipeline
-  validates against.
+- **Database** (D1 schema, queries) → `apps/web/src/lib/db/` (Drizzle), with
+  migrations in `apps/web/migrations/`. Moves to `packages/db` when a second app
+  needs it.
+- **Courses:** Python builds `pipeline/out/<course>/` (`course.json` + media)
+  from `pipeline/courses/<course>.toml` (`pipeline/src/margin_pipeline/`).
+  TypeScript in `apps/web/src/lib/courses/` (format, folder reading, import) and
+  `apps/web/scripts/course-import.ts` loads it into D1/R2. `apps/web` owns the
+  `course.json` format and exports `course.schema.json`, which the pipeline
+  validates against (regenerate with `pnpm --filter @margin/web course:schema`).
+- **Media** is served from R2 by `apps/web/src/routes/media.$file.ts` (logic in
+  `apps/web/src/lib/media/`).
 - **Shared packages** (`packages/*`, named `@margin/*`) are made only when a
   second app actually needs the code. Auth is the likely first one. No
   packages "for later".

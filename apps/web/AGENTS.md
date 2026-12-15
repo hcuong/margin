@@ -1,15 +1,52 @@
 # apps/web
 
 The Margin web app (`@margin/web`): one Cloudflare Worker that serves the pages,
-runs the server code, and later serves media. Read the root `AGENTS.md` first.
+runs the server code, and serves course media. Read the root `AGENTS.md` first.
 
 ## Stack
 
 - TanStack Start + TanStack Router (file-based routes in `src/routes/`), React 19.
 - Runs on Cloudflare Workers through `@cloudflare/vite-plugin`; Worker config in
-  `wrangler.jsonc` (name `margin-web`). D1 and R2 bindings go there when added.
+  `wrangler.jsonc` (name `margin-web`).
 - Tailwind CSS 4 (`src/styles.css`).
 - Vitest + jsdom + Testing Library.
+- Drizzle ORM on D1 (`src/lib/db/schema.ts`).
+
+## Cloudflare bindings
+
+Declared in `wrangler.jsonc`:
+
+- `DB`: D1 database `margin` (migrations in `migrations/`).
+- `MEDIA`: R2 bucket `margin-media`. A media file's key is `media/<file>`, where
+  `<file>` is `<sha256>.<ext>`.
+
+`worker-configuration.d.ts` is generated from `wrangler.jsonc`; after changing
+bindings run `pnpm cf-typegen` and commit the result. While the real D1 database
+does not exist yet, `database_id` in `wrangler.jsonc` is a placeholder; local
+dev and tests don't need the real one.
+
+## Database and migrations
+
+1. Edit `src/lib/db/schema.ts`.
+2. `pnpm db:generate` writes a new SQL file in `migrations/` (commit it).
+3. `pnpm db:migrate` applies migrations to the local database (the same
+   `.wrangler/state` that `pnpm dev` uses). `pnpm db:migrate:remote` applies them
+   to Cloudflare; only run it deliberately.
+
+Never edit an applied migration; add a new one.
+
+## Courses and media
+
+- `src/lib/courses/format.ts` defines the `course.json` format (zod).
+  `pnpm course:schema` regenerates the committed `src/lib/courses/course.schema.json`
+  that the Python pipeline validates against; run it whenever `format.ts` changes.
+- `pnpm course:import <folder>` (`scripts/course-import.ts`, logic in
+  `src/lib/courses/`) upserts the course and cards into D1 and uploads new media
+  to R2. It writes locally by default; `--remote` targets Cloudflare and asks for
+  `y` unless `--yes`. Removed cards are hidden, never deleted. Paths are resolved
+  from where `pnpm` was run.
+- `/media/<file>` (`src/routes/media.$file.ts`, logic in `src/lib/media/`) serves
+  R2 objects with `Cache-Control: public, max-age=31536000, immutable`.
 
 ## Notes
 
@@ -22,18 +59,27 @@ runs the server code, and later serves media. Read the root `AGENTS.md` first.
   can be tested and the router's code splitting stays clean.
 - Dev runs on port 3001 with `--strictPort` (3000 is often taken by other local
   apps); it fails instead of silently moving to another port.
+- Tests that need D1 or R2 use `createTestEnv()` from
+  `src/lib/testing/cf-env.ts`: a throwaway in-memory D1 (migrations applied) and
+  R2 bucket. Call the returned `dispose()` when done.
 - Testing Library cleanup needs `globals: true` in `vitest.config.ts` (already set).
 - `wrangler.jsonc` `compatibility_date` must not be newer than the installed
   Workers runtime supports (dev fails with `ERR_FUTURE_COMPATIBILITY_DATE`).
 
 ## Scripts (run here, or from the root via `pnpm --filter @margin/web <script>`)
 
-| Script      | What it does                  |
-| ----------- | ----------------------------- |
-| `dev`       | Dev server on port 3001       |
-| `build`     | Production build into `dist/` |
-| `preview`   | Preview the production build  |
-| `test`      | Vitest                        |
-| `typecheck` | `tsc --noEmit`                |
-| `lint`      | ESLint (shared root config)   |
-| `deploy`    | Build and `wrangler deploy`   |
+| Script              | What it does                           |
+| ------------------- | -------------------------------------- |
+| `dev`               | Dev server on port 3001                |
+| `build`             | Production build into `dist/`          |
+| `preview`           | Preview the production build           |
+| `test`              | Vitest                                 |
+| `typecheck`         | `tsc --noEmit`                         |
+| `lint`              | ESLint (shared root config)            |
+| `deploy`            | Build and `wrangler deploy`            |
+| `course:import`     | Import a built course into D1/R2       |
+| `course:schema`     | Regenerate `course.schema.json`        |
+| `db:generate`       | New Drizzle migration from the schema  |
+| `db:migrate`        | Apply migrations locally               |
+| `db:migrate:remote` | Apply migrations to Cloudflare         |
+| `cf-typegen`        | Regenerate `worker-configuration.d.ts` |

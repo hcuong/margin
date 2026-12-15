@@ -1,0 +1,20 @@
+id = "essential-words-1"
+title = "4000 Essential English Words 1"
+deck = "decks/4000-essential-1.apkg"
+language = "en"
+translation = "vi"
+license = "Not licensed for students; local testing only"
+test_only = true
+note_type = "4000Book1"
+order = "№"
+
+[fields]
+word = "Keyword"
+meaning = { field = "Explanation", before = "→" }
+example = { field = "Explanation", after = "→" }
+translation = "Short Vietnamese"
+ipa = "Transcription"
+word_audio = "Keyword_Sound"
+meaning_audio = "Meaning_Sound"
+example_audio = "Example_Sound"
+image = "Image"
