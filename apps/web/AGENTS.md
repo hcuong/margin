@@ -20,10 +20,13 @@ Declared in `wrangler.jsonc`:
 - `MEDIA`: R2 bucket `margin-media`. A media file's key is `media/<file>`, where
   `<file>` is `<sha256>.<ext>`.
 
-`worker-configuration.d.ts` is generated from `wrangler.jsonc`; after changing
-bindings run `pnpm cf-typegen` and commit the result. While the real D1 database
-does not exist yet, `database_id` in `wrangler.jsonc` is a placeholder; local
-dev and tests don't need the real one. Local D1 state is keyed by `database_id`,
+`worker-configuration.d.ts` is generated from `wrangler.jsonc` and `.dev.vars`;
+after changing bindings or secrets run `pnpm cf-typegen` and commit the result.
+Never run Prettier on it by path: wrangler keeps the file's runtime-types part
+as it is, so a reformat sticks and shows up as a 30,000-line diff.
+
+While the real D1 database does not exist yet, `database_id` in
+`wrangler.jsonc` is a placeholder; local dev and tests don't need the real one. Local D1 state is keyed by `database_id`,
 so after you replace the placeholder with the real ID, `pnpm dev` and local
 imports see a new, empty local database: re-run `pnpm db:migrate` and re-import
 local courses (`pnpm course:import pipeline/out/<id>`).
@@ -37,6 +40,29 @@ local courses (`pnpm course:import pipeline/out/<id>`).
    to Cloudflare; only run it deliberately.
 
 Never edit an applied migration; add a new one.
+
+## Sign-in and admin
+
+- Better Auth (`src/lib/auth/`): email and password, sign-up off, the `admin`
+  plugin with roles `admin | teacher | student` (default `student`), sign-in
+  rate limits stored in D1 (`rate_limits`). `createAuth()` in `server.ts` is
+  shared by the Worker (`worker.ts`), the scripts and the tests. Its tables are
+  in `src/lib/auth/schema.ts`, re-exported from `src/lib/db/schema.ts` so
+  drizzle-kit sees them; keep Better Auth's field names.
+- `/api/auth/*` (`src/routes/api/auth/$.ts`) is Better Auth's handler. The
+  browser signs in and out through `src/lib/auth/client.ts`.
+- Accounts come only from `pnpm user:create <email> [--admin]`; passwords are
+  reset with `pnpm user:password <email>`. Both are local unless `--remote`
+  (asks for `y` unless `--yes`). No email is ever sent yet.
+- Secrets: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.dev.vars`
+  (gitignored; copy `.dev.vars.example`). On Cloudflare they will be Worker
+  secrets.
+- `/admin` (`src/routes/admin.tsx`) sends signed-out visitors to
+  `/login?redirect=…` and non-admins to `/no-access`. That guard only decides
+  where people go: every admin server function (`src/lib/admin/functions.ts`)
+  calls `requireAdmin` itself. Keep it that way for new ones.
+- Card views (`src/components/cards/`) are display only, for the admin preview
+  now and the study screen later.
 
 ## Courses and media
 
@@ -62,6 +88,8 @@ Never edit an applied migration; add a new one.
   can be tested and the router's code splitting stays clean.
 - Dev runs on port 3001 with `--strictPort` (3000 is often taken by other local
   apps); it fails instead of silently moving to another port.
+- Components that use router links are tested with `renderWithRouter()` from
+  `src/lib/testing/router.tsx`.
 - Tests that need D1 or R2 use `createTestEnv()` from
   `src/lib/testing/cf-env.ts`: a throwaway in-memory D1 (migrations applied) and
   R2 bucket. Call the returned `dispose()` when done.
@@ -82,6 +110,8 @@ Never edit an applied migration; add a new one.
 | `deploy`            | Build and `wrangler deploy`            |
 | `course:import`     | Import a built course into D1/R2       |
 | `course:schema`     | Regenerate `course.schema.json`        |
+| `user:create`       | Make an account (`--admin` for admin)  |
+| `user:password`     | Set a user's password                  |
 | `db:generate`       | New Drizzle migration from the schema  |
 | `db:migrate`        | Apply migrations locally               |
 | `db:migrate:remote` | Apply migrations to Cloudflare         |

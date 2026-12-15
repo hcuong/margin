@@ -48,6 +48,8 @@ Run from the repo root:
 | `pnpm pipeline:test`                             | Run the pipeline's pytest suite (needs `uv`)                 |
 | `pnpm course:build <id>`                         | Build `pipeline/courses/<id>.toml` into `pipeline/out/<id>/` |
 | `pnpm course:import <folder> [--remote] [--yes]` | Load a built course into D1/R2 (local unless `--remote`)     |
+| `pnpm user:create <email> [--admin] [--remote]`  | Make an account (asks name and password; default student)    |
+| `pnpm user:password <email> [--remote]`          | Set a new password and sign the user out everywhere          |
 | `pnpm db:migrate`                                | Apply D1 migrations to the local database                    |
 | `pnpm db:migrate:remote`                         | Apply D1 migrations to the real Cloudflare database          |
 | `pnpm ios:gen`                                   | Generate the iOS Xcode project from `apps/ios/project.yml`   |
@@ -65,8 +67,10 @@ Before calling work done: `pnpm test && pnpm typecheck && pnpm lint && pnpm chec
 - **Learning logic** (scheduler, grading, session rules, streaks) →
   `apps/web/src/lib/learning/`. Plain functions with tests; no Workers, React or
   database imports, so it is easy to test and easy to move later.
-- **Auth** → its own folder, `apps/web/src/lib/auth/`. It is the most likely
-  thing to be shared with future products, so keep it self-contained.
+- **Auth** → its own folder, `apps/web/src/lib/auth/` (Better Auth: email and
+  password, roles admin/teacher/student, its own tables in `schema.ts`). It is
+  the most likely thing to be shared with future products, so keep it
+  self-contained: nothing in it imports courses, media or components.
 - **Database** (D1 schema, queries) → `apps/web/src/lib/db/` (Drizzle), with
   migrations in `apps/web/migrations/`. Moves to `packages/db` when a second app
   needs it.
