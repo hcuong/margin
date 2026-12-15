@@ -31,7 +31,7 @@ def main(
     except FileNotFoundError as error:
         print(f"Error: can't find {error.filename}", file=sys.stderr)
         return 1
-    except (ConfigError, PackageError, BuildError) as error:
+    except (ConfigError, PackageError, BuildError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 

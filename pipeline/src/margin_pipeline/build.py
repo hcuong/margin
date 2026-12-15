@@ -36,16 +36,44 @@ class BuildResult:
 
 
 def build_course(config: CourseConfig, out_root: Path, schema_path: Path) -> BuildResult:
-    """Write `out_root/<course id>/`, replacing what was there. Raises BuildError."""
+    """Write `out_root/<course id>/`, replacing what was there. Raises BuildError.
+
+    Everything is written to a staging folder first and swapped in at the end,
+    so a failed build leaves the previous output untouched.
+    """
     package = read_package(config.deck)
     notes = _pick_notes(config, package)
     warnings: list[str] = []
     notes = _in_order(config, notes, warnings)
 
+    staging = out_root / f".{config.id}.tmp"
+    if staging.exists():
+        shutil.rmtree(staging)
+    (staging / "media").mkdir(parents=True)
+    try:
+        result = _build_into(config, package, notes, warnings, staging, schema_path)
+        out = out_root / config.id
+        if out.exists():
+            shutil.rmtree(out)
+        staging.rename(out)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    return result
+
+
+def _build_into(
+    config: CourseConfig,
+    package: Package,
+    notes: list[Note],
+    warnings: list[str],
+    staging: Path,
+    schema_path: Path,
+) -> BuildResult:
     cards: list[dict[str, object]] = []
     left_out: list[tuple[str, str]] = []
     report_words: dict[str, str] = {}
-    files: dict[str, bytes] = {}  # media file name -> contents
+    written: set[str] = set()  # media file names already in staging/media
     media_names: dict[str, str | None] = {}  # package file name -> media file name
     seen: set[str] = set()
 
@@ -62,7 +90,14 @@ def build_course(config: CourseConfig, out_root: Path, schema_path: Path) -> Bui
         seen.add(note.guid)
         for key, json_key in MEDIA_KEYS.items():
             card[json_key] = _media(
-                key, note, config.fields.get(key), package, files, media_names, warnings
+                key,
+                note,
+                config.fields.get(key),
+                package,
+                staging / "media",
+                written,
+                media_names,
+                warnings,
             )
         cards.append(card)
 
@@ -89,20 +124,14 @@ def build_course(config: CourseConfig, out_root: Path, schema_path: Path) -> Bui
     except jsonschema.ValidationError as error:
         raise BuildError(f"course.json does not match the schema (bug): {error.message}") from error
 
-    out = out_root / config.id
-    if out.exists():
-        shutil.rmtree(out)
-    (out / "media").mkdir(parents=True)
-    for name, data in files.items():
-        (out / "media" / name).write_bytes(data)
-    (out / "course.json").write_text(
+    (staging / "course.json").write_text(
         json.dumps(course, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    (out / "report.txt").write_text(
+    (staging / "report.txt").write_text(
         _report(left_out, report_words, warnings), encoding="utf-8"
     )
     return BuildResult(
-        cards=len(cards), left_out=left_out, media=len(files), warnings=warnings
+        cards=len(cards), left_out=left_out, media=len(written), warnings=warnings
     )
 
 
@@ -218,11 +247,12 @@ def _media(
     note: Note,
     field_map: FieldMap | None,
     package: Package,
-    files: dict[str, bytes],
+    media_dir: Path,
+    written: set[str],
     names: dict[str, str | None],
     warnings: list[str],
 ) -> str | None:
-    """Copy a referenced media file into `files` and return its hashed name."""
+    """Copy a referenced media file into `media_dir`; return its hashed name."""
     if field_map is None:
         return None
     raw = note.fields[field_map.field]
@@ -230,12 +260,16 @@ def _media(
     if ref is None:
         return None
     if ref not in names:
-        names[ref] = _hashed(ref, package, files, warnings)
+        names[ref] = _hashed(ref, package, media_dir, written, warnings)
     return names[ref]
 
 
 def _hashed(
-    ref: str, package: Package, files: dict[str, bytes], warnings: list[str]
+    ref: str,
+    package: Package,
+    media_dir: Path,
+    written: set[str],
+    warnings: list[str],
 ) -> str | None:
     read = package.media.get(ref)
     if read is None:
@@ -247,5 +281,7 @@ def _hashed(
         return None
     data = read()
     name = f"{hashlib.sha256(data).hexdigest()}.{extension}"
-    files[name] = data
+    if name not in written:
+        (media_dir / name).write_bytes(data)
+        written.add(name)
     return name

@@ -285,3 +285,89 @@ def test_cli_builds_and_prints_summary(
     assert "Built mini: 3 cards, 0 left out, 0 media files, 0 warnings" in (
         capsys.readouterr().out
     )
+
+
+MEDIA_NOTES = [
+    note(
+        1,
+        "arrive",
+        "to reach a place → We arrived at the station.",
+        Keyword_Sound="[sound:a.mp3]",
+        Example_Sound="[sound:b.mp3]",
+    ),
+    note(
+        2,
+        "stop",
+        "to end a move → The car stopped at the light.",
+        Keyword_Sound="[sound:c.mp3]",
+    ),
+]
+MEDIA_FILES = {"a.mp3": b"aaa", "b.mp3": b"bbb", "c.mp3": b"ccc"}
+
+
+def fail_second_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    real = Path.write_bytes
+    calls: list[Path] = []
+
+    def write_bytes(self: Path, data: bytes) -> int:
+        calls.append(self)
+        if len(calls) == 2:
+            raise OSError(28, "No space left on device")
+        return real(self, data)
+
+    monkeypatch.setattr(Path, "write_bytes", write_bytes)
+
+
+def test_failed_build_keeps_previous_output(tmp_path: Path) -> None:
+    _, _, out = build(tmp_path, GOOD)
+    before = sorted(p.name for p in out.rglob("*"))
+    course_before = (out / "course.json").read_bytes()
+    make_apkg(
+        tmp_path / "mini.apkg",
+        [note(1, "afraid", "scared → She went home.")],
+        fields=FIELDS,
+    )
+    with pytest.raises(BuildError):
+        build_course(config(tmp_path), tmp_path / "out", SCHEMA)
+    assert sorted(p.name for p in out.rglob("*")) == before
+    assert (out / "course.json").read_bytes() == course_before
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["mini"]
+
+
+def test_write_error_keeps_previous_output_and_cleans_up(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, _, out = build(tmp_path, GOOD)
+    course_before = (out / "course.json").read_bytes()
+    make_apkg(tmp_path / "mini.apkg", MEDIA_NOTES, fields=FIELDS, media=MEDIA_FILES)
+    fail_second_write(monkeypatch)
+    with pytest.raises(OSError):
+        build_course(config(tmp_path), tmp_path / "out", SCHEMA)
+    assert (out / "course.json").read_bytes() == course_before
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["mini"]
+
+
+def test_cli_reports_write_error_in_one_line(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    make_apkg(tmp_path / "mini.apkg", MEDIA_NOTES, fields=FIELDS, media=MEDIA_FILES)
+    (tmp_path / "courses").mkdir()
+    (tmp_path / "courses" / "mini.toml").write_text(
+        'id = "mini"\ntitle = "Mini"\ndeck = "mini.apkg"\nlanguage = "en"\n'
+        'license = "Own work"\norder = "№"\n\n[fields]\nword = "Keyword"\n'
+        'meaning = { field = "Explanation", before = "→" }\n'
+        'example = { field = "Explanation", after = "→" }\n'
+        'word_audio = "Keyword_Sound"\nexample_audio = "Example_Sound"\n',
+        encoding="utf-8",
+    )
+    fail_second_write(monkeypatch)
+    code = main(["build", "mini"], root=tmp_path, schema_path=SCHEMA)
+    captured = capsys.readouterr()
+    assert code == 1
+    assert captured.err.startswith("Error: ")
+    assert captured.err.count("\n") == 1
+    assert "Traceback" not in captured.err
+    assert not (tmp_path / "out" / "mini").exists()
+    assert list((tmp_path / "out").iterdir()) == []
