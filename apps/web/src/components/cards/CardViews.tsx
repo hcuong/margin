@@ -1,6 +1,6 @@
 // The card as students meet it: open the first time, then as a cloze (front
-// and back). Display only: no checking, no database. The admin preview uses
-// these now; the study screen will too.
+// and back). Display only: no checking, no database. Used by the admin
+// preview and the study screen.
 import { hintFor, splitAt } from '#/lib/learning/cloze'
 
 export type CardFields = {
@@ -22,7 +22,7 @@ type Props = {
   translationLang?: string | null
 }
 
-const mediaUrl = (file: string) => `/media/${file}`
+export const mediaUrl = (file: string) => `/media/${file}`
 
 function PlayButton({ file, label }: { file: string; label: string }) {
   return (
@@ -157,8 +157,15 @@ export function OpenCard({ card, translationLang }: Props) {
   )
 }
 
-/** The question: the word is blanked wherever it appears. */
-export function ClozeFront({ card, translationLang }: Props) {
+/**
+ * The question: the word is blanked wherever it appears. `answer` replaces
+ * the disabled text box (the study screen puts a working one there).
+ */
+export function ClozeFront({
+  card,
+  translationLang,
+  answer,
+}: Props & { answer?: React.ReactNode }) {
   return (
     <Sheet title="Cloze front">
       <p>
@@ -169,12 +176,14 @@ export function ClozeFront({ card, translationLang }: Props) {
       <p className="font-mono tracking-widest text-ink-soft">
         {hintFor(card.exampleWord)}
       </p>
-      <input
-        disabled
-        aria-label="Your answer"
-        placeholder="Type the word…"
-        className="h-10 w-56 rounded-lg border border-rule bg-paper px-3 font-book"
-      />
+      {answer ?? (
+        <input
+          disabled
+          aria-label="Your answer"
+          placeholder="Type the word…"
+          className="h-10 w-56 rounded-lg border border-rule bg-paper px-3 font-book"
+        />
+      )}
     </Sheet>
   )
 }
