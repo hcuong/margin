@@ -164,6 +164,7 @@ proven in Anki, and costs no more to use. Chosen.
 
 ## Open questions
 
-1. How do students get accounts: sign up with email and a class code, or the
-   teacher creates them (username + password, no email)?
+1. ~~How do students get accounts?~~ Answered in
+   `2026-12-15-classes-design.md`: with a class's join code, signing up with a
+   username and password (no email).
 2. Which deck will the first real class use, and do we have rights to it?
