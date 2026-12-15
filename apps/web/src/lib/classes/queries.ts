@@ -294,17 +294,17 @@ export async function isStudentOf(
   return Boolean(found)
 }
 
-/** The stored role value (comma-separated), or null for no such user. */
-export async function userRole(
+/** What a password reset needs to know about a user. */
+export async function userLogin(
   db: D1Database,
   userId: string,
-): Promise<string | null> {
+): Promise<{ role: string; username: string | null; email: string } | null> {
   const found = await drizzle(db)
-    .select({ role: users.role })
+    .select({ role: users.role, username: users.username, email: users.email })
     .from(users)
     .where(eq(users.id, userId))
     .get()
-  return found ? (found.role ?? '') : null
+  return found ? { ...found, role: found.role ?? '' } : null
 }
 
 /** Courses a teacher can pick. Test-only ones only when `withTestOnly`. */

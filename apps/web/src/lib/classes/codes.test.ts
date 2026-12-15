@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   JOIN_CODE_ALPHABET,
+  makeTemporaryPassword,
   formatJoinCode,
   makeJoinCode,
   readJoinCode,
@@ -23,6 +24,12 @@ describe('makeJoinCode', () => {
 describe('formatJoinCode', () => {
   it('puts a dash in the middle', () => {
     expect(formatJoinCode('ABCDEFGH')).toBe('ABCD-EFGH')
+  })
+})
+
+describe('makeTemporaryPassword', () => {
+  it('is easy to read out and long enough', () => {
+    expect(makeTemporaryPassword()).toMatch(/^[a-z2-9]{4}-[a-z2-9]{4}$/)
   })
 })
 

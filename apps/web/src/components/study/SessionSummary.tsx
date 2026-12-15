@@ -1,6 +1,6 @@
 import type { StudyCard } from '#/lib/study/queries'
 import type { Summary } from '#/lib/learning/session'
-import { primaryButton } from './buttons'
+import { primaryButton } from '#/components/buttons'
 
 export function SessionSummary({
   summary,

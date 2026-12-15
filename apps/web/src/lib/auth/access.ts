@@ -6,6 +6,8 @@ export type AuthUser = {
   email: string
   name: string
   role: string
+  /** Students only; staff sign in with their email. */
+  username: string | null
 }
 
 export type AdminCheck =
@@ -19,8 +21,11 @@ export async function getUser(
 ): Promise<AuthUser | null> {
   const session = await auth.api.getSession({ headers })
   if (!session) return null
-  const { id, email, name, role } = session.user
-  return { id, email, name, role: role ?? '' }
+  const { id, email, name, role, username } =
+    session.user as typeof session.user & {
+      username?: string | null
+    }
+  return { id, email, name, role: role ?? '', username: username ?? null }
 }
 
 /** Whether the request comes from a signed-in admin. Call it on the server. */

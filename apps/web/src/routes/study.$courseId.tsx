@@ -4,7 +4,7 @@ import {
   redirect,
   useRouter,
 } from '@tanstack/react-router'
-import { StudyLayout } from '#/components/study/StudyLayout'
+import { AppLayout, whoIs } from '#/components/AppLayout'
 import { StudyPage } from '#/components/study/StudyPage'
 import { useSignOut } from '#/components/useSignOut'
 import { getViewer } from '#/lib/auth/functions'
@@ -44,7 +44,7 @@ function StudyRoute() {
   const signOut = useSignOut()
   const where = { courseId: course.id, timeZone: timeZone() }
   return (
-    <StudyLayout email={viewer.email} onSignOut={signOut}>
+    <AppLayout who={whoIs(viewer)} onSignOut={signOut}>
       <StudyPage
         course={course}
         today={today}
@@ -52,6 +52,6 @@ function StudyRoute() {
         save={(review) => studySave({ data: { ...where, ...review } })}
         onFinished={() => void router.invalidate()}
       />
-    </StudyLayout>
+    </AppLayout>
   )
 }

@@ -13,10 +13,15 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NoAccessRouteImport } from './routes/no-access'
+import { Route as TeachRouteImport } from './routes/teach'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as JoinIndexRouteImport } from './routes/join.index'
+import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as MediaFileRouteImport } from './routes/media.$file'
 import { Route as StudyCourseIdRouteImport } from './routes/study.$courseId'
+import { Route as TeachIndexRouteImport } from './routes/teach.index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as TeachClassesClassIdRouteImport } from './routes/teach.classes.$classId'
 import { Route as AdminCoursesCourseIdIndexRouteImport } from './routes/admin.courses.$courseId.index'
 import { Route as AdminCoursesCourseIdCardsCardIdRouteImport } from './routes/admin.courses.$courseId.cards.$cardId'
 
@@ -40,10 +45,25 @@ const NoAccessRoute = NoAccessRouteImport.update({
   path: '/no-access',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeachRoute = TeachRouteImport.update({
+  id: '/teach',
+  path: '/teach',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminRoute,
+} as any)
+const JoinIndexRoute = JoinIndexRouteImport.update({
+  id: '/join/',
+  path: '/join/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinCodeRoute = JoinCodeRouteImport.update({
+  id: '/join/$code',
+  path: '/join/$code',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const MediaFileRoute = MediaFileRouteImport.update({
   id: '/media/$file',
@@ -55,10 +75,20 @@ const StudyCourseIdRoute = StudyCourseIdRouteImport.update({
   path: '/study/$courseId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TeachIndexRoute = TeachIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TeachRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const TeachClassesClassIdRoute = TeachClassesClassIdRouteImport.update({
+  id: '/classes/$classId',
+  path: '/classes/$classId',
+  getParentRoute: () => TeachRoute,
 } as any)
 const AdminCoursesCourseIdIndexRoute =
   AdminCoursesCourseIdIndexRouteImport.update({
@@ -78,10 +108,15 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/teach': typeof TeachRouteWithChildren
+  '/join/$code': typeof JoinCodeRoute
   '/media/$file': typeof MediaFileRoute
   '/study/$courseId': typeof StudyCourseIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/join/': typeof JoinIndexRoute
+  '/teach/': typeof TeachIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/teach/classes/$classId': typeof TeachClassesClassIdRoute
   '/admin/courses/$courseId/': typeof AdminCoursesCourseIdIndexRoute
   '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
@@ -89,10 +124,14 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/join/$code': typeof JoinCodeRoute
   '/media/$file': typeof MediaFileRoute
   '/study/$courseId': typeof StudyCourseIdRoute
   '/admin': typeof AdminIndexRoute
+  '/join': typeof JoinIndexRoute
+  '/teach': typeof TeachIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/teach/classes/$classId': typeof TeachClassesClassIdRoute
   '/admin/courses/$courseId': typeof AdminCoursesCourseIdIndexRoute
   '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
@@ -102,10 +141,15 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/teach': typeof TeachRouteWithChildren
+  '/join/$code': typeof JoinCodeRoute
   '/media/$file': typeof MediaFileRoute
   '/study/$courseId': typeof StudyCourseIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/join/': typeof JoinIndexRoute
+  '/teach/': typeof TeachIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/teach/classes/$classId': typeof TeachClassesClassIdRoute
   '/admin/courses/$courseId/': typeof AdminCoursesCourseIdIndexRoute
   '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
@@ -116,10 +160,15 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/no-access'
+    | '/teach'
+    | '/join/$code'
     | '/media/$file'
     | '/study/$courseId'
     | '/admin/'
+    | '/join/'
+    | '/teach/'
     | '/api/auth/$'
+    | '/teach/classes/$classId'
     | '/admin/courses/$courseId/'
     | '/admin/courses/$courseId/cards/$cardId'
   fileRoutesByTo: FileRoutesByTo
@@ -127,10 +176,14 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/no-access'
+    | '/join/$code'
     | '/media/$file'
     | '/study/$courseId'
     | '/admin'
+    | '/join'
+    | '/teach'
     | '/api/auth/$'
+    | '/teach/classes/$classId'
     | '/admin/courses/$courseId'
     | '/admin/courses/$courseId/cards/$cardId'
   id:
@@ -139,10 +192,15 @@ export interface FileRouteTypes {
     | '/admin'
     | '/login'
     | '/no-access'
+    | '/teach'
+    | '/join/$code'
     | '/media/$file'
     | '/study/$courseId'
     | '/admin/'
+    | '/join/'
+    | '/teach/'
     | '/api/auth/$'
+    | '/teach/classes/$classId'
     | '/admin/courses/$courseId/'
     | '/admin/courses/$courseId/cards/$cardId'
   fileRoutesById: FileRoutesById
@@ -152,8 +210,11 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
   NoAccessRoute: typeof NoAccessRoute
+  TeachRoute: typeof TeachRouteWithChildren
+  JoinCodeRoute: typeof JoinCodeRoute
   MediaFileRoute: typeof MediaFileRoute
   StudyCourseIdRoute: typeof StudyCourseIdRoute
+  JoinIndexRoute: typeof JoinIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -187,12 +248,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NoAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teach': {
+      id: '/teach'
+      path: '/teach'
+      fullPath: '/teach'
+      preLoaderRoute: typeof TeachRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/join/': {
+      id: '/join/'
+      path: '/join'
+      fullPath: '/join/'
+      preLoaderRoute: typeof JoinIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join/$code': {
+      id: '/join/$code'
+      path: '/join/$code'
+      fullPath: '/join/$code'
+      preLoaderRoute: typeof JoinCodeRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/media/$file': {
       id: '/media/$file'
@@ -208,12 +290,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudyCourseIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/teach/': {
+      id: '/teach/'
+      path: '/'
+      fullPath: '/teach/'
+      preLoaderRoute: typeof TeachIndexRouteImport
+      parentRoute: typeof TeachRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/teach/classes/$classId': {
+      id: '/teach/classes/$classId'
+      path: '/classes/$classId'
+      fullPath: '/teach/classes/$classId'
+      preLoaderRoute: typeof TeachClassesClassIdRouteImport
+      parentRoute: typeof TeachRoute
     }
     '/admin/courses/$courseId/': {
       id: '/admin/courses/$courseId/'
@@ -246,13 +342,28 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface TeachRouteChildren {
+  TeachIndexRoute: typeof TeachIndexRoute
+  TeachClassesClassIdRoute: typeof TeachClassesClassIdRoute
+}
+
+const TeachRouteChildren: TeachRouteChildren = {
+  TeachIndexRoute: TeachIndexRoute,
+  TeachClassesClassIdRoute: TeachClassesClassIdRoute,
+}
+
+const TeachRouteWithChildren = TeachRoute._addFileChildren(TeachRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
   NoAccessRoute: NoAccessRoute,
+  TeachRoute: TeachRouteWithChildren,
+  JoinCodeRoute: JoinCodeRoute,
   MediaFileRoute: MediaFileRoute,
   StudyCourseIdRoute: StudyCourseIdRoute,
+  JoinIndexRoute: JoinIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

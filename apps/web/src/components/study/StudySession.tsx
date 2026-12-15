@@ -12,7 +12,7 @@ import type { Grade } from '#/lib/learning/grade'
 import { answer } from '#/lib/learning/session'
 import type { Session } from '#/lib/learning/session'
 import type { StudyCard } from '#/lib/study/queries'
-import { primaryButton, secondaryButton } from './buttons'
+import { primaryButton, secondaryButton } from '#/components/buttons'
 
 export type Answered = {
   cardId: string

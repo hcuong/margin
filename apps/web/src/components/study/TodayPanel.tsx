@@ -1,6 +1,6 @@
 import type { StudyCourse, Today } from '#/lib/study/queries'
 import { MAX_REVIEWS } from '#/lib/learning/session'
-import { primaryButton } from './buttons'
+import { primaryButton } from '#/components/buttons'
 
 export function TodayPanel({
   course,

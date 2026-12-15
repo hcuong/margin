@@ -18,7 +18,7 @@ import {
   setJoining,
   setNewPerDay,
   teachableCourses,
-  userRole,
+  userLogin,
 } from './queries'
 
 let env: Awaited<ReturnType<typeof createTestEnv>>
@@ -157,7 +157,12 @@ describe('joining', () => {
     await removeStudent(db, made.id, 's1')
     expect(await listStudents(db, made.id)).toEqual([])
     expect(await drizzle(db).select().from(classMembers)).toEqual([])
-    expect(await userRole(db, 's1')).toBe('student')
+    expect(await userLogin(db, 's1')).toEqual({
+      role: 'student',
+      username: 'minh',
+      email: 'minh@students.invalid',
+    })
+    expect(await userLogin(db, 'nobody')).toBeNull()
   })
 
   it('sets new cards per day', async () => {
