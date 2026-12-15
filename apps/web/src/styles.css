@@ -1,1 +1,86 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/literata/opsz.css';
+@import '@fontsource-variable/literata/opsz-italic.css';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+
+/*
+ * Paper and two inks: blue-black for the text, the purple of Vietnamese
+ * school ink ("mực tím") for the translation, so a glance tells which is which.
+ */
+@theme {
+  --color-paper: #f6f7fb;
+  --color-sheet: #ffffff;
+  --color-ink: #1f2233;
+  --color-ink-soft: #5d6178;
+  --color-rule: #dfe1ea;
+  --color-tim: #5b3fa8;
+  --color-tim-soft: #ece6fa;
+  --color-flag: #9a6a00;
+
+  --font-book: 'Literata Variable', Georgia, serif;
+  --font-ui: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #1a1c2b;
+    --color-sheet: #222537;
+    --color-ink: #dcdeea;
+    --color-ink-soft: #9ea2ba;
+    --color-rule: #34384f;
+    --color-tim: #b9a4f5;
+    --color-tim-soft: #352d55;
+    --color-flag: #e0b44c;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-tim);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@layer components {
+  /* Card text: Literata at reading size, generous leading for a serif. */
+  .book-text {
+    font-family: var(--font-book);
+    font-size: 1.1875rem;
+    line-height: 1.7;
+    font-variation-settings: 'opsz' 18;
+    hanging-punctuation: first;
+  }
+
+  .translation {
+    font-family: var(--font-ui);
+    color: var(--color-tim);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
