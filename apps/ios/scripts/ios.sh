@@ -31,18 +31,29 @@ xcb() {
     -quiet
 }
 
-# xcodebuild -quiet prints nothing when tests pass, so say how many ran.
+# xcodebuild -quiet prints only failing test names, so print the count and
+# each failure's message from the result bundle (no count if no test ran).
 test_summary() {
+  [ -d build/last.xcresult ] || return 0
   xcrun xcresulttool get test-results summary --path build/last.xcresult --compact |
-    python3 -c 'import json, sys; d = json.load(sys.stdin); print("%d/%d tests passed" % (d["passedTests"], d["totalTestCount"]))'
+    python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+for f in d.get("testFailures", []):
+    print("FAIL %s: %s" % (f["testIdentifierString"], f["failureText"]))
+if d["totalTestCount"]:
+    print("%d/%d tests passed" % (d["passedTests"], d["totalTestCount"]))
+'
 }
 
 case "${1:-}" in
   gen) gen ;;
   build) xcb build ;;
   test)
-    xcb test
+    status=0
+    xcb test || status=$?
     test_summary
+    exit "$status"
     ;;
   lint) swift format lint --strict --recursive --configuration .swift-format Margin MarginTests ;;
   format) swift format format --in-place --recursive --configuration .swift-format Margin MarginTests ;;

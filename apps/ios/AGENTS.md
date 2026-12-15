@@ -24,13 +24,13 @@ Opening in Xcode: `pnpm ios:gen`, then open `apps/ios/Margin.xcodeproj`.
 
 Run from the repo root; all of them go through `scripts/ios.sh`:
 
-| Command           | What it does                                              |
-| ----------------- | --------------------------------------------------------- |
-| `pnpm ios:gen`    | Generate `Margin.xcodeproj` from `project.yml`            |
-| `pnpm ios:build`  | Generate, then build for the simulator                    |
-| `pnpm ios:test`   | Generate, then run the tests and print `N/M tests passed` |
-| `pnpm ios:lint`   | `swift format lint --strict`; fails on any warning        |
-| `pnpm ios:format` | `swift format` in place                                   |
+| Command           | What it does                                                      |
+| ----------------- | ----------------------------------------------------------------- |
+| `pnpm ios:gen`    | Generate `Margin.xcodeproj` from `project.yml`                    |
+| `pnpm ios:build`  | Generate, then build for the simulator                            |
+| `pnpm ios:test`   | Generate, then run the tests; prints the count and why any failed |
+| `pnpm ios:lint`   | `swift format lint --strict`; fails on any warning                |
+| `pnpm ios:format` | `swift format` in place                                           |
 
 Needs Xcode and `brew install xcodegen`. Builds go to `apps/ios/build/`
 (gitignored). The simulator defaults to `iPhone 16`; pick another with
