@@ -21,6 +21,7 @@ export function StudyPage({
   loadCards,
   save,
   makeId = () => crypto.randomUUID(),
+  random = Math.random,
   onFinished,
 }: {
   course: StudyCourse
@@ -28,6 +29,8 @@ export function StudyPage({
   loadCards: () => Promise<{ due: StudyCard[]; fresh: StudyCard[] }>
   save: (review: PendingReview) => Promise<unknown>
   makeId?: () => string
+  /** Picks the quick checks. */
+  random?: () => number
   /** Back to Today: reload today's counts. */
   onFinished: () => void
 }) {
@@ -53,6 +56,7 @@ export function StudyPage({
       const session = startSession(
         due.map((card) => card.id),
         fresh.map((card) => card.id),
+        random,
       )
       if (session.queue.length === 0) {
         onFinished()

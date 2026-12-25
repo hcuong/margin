@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { startSession } from '#/lib/learning/session'
+import { fakeAudio } from '#/lib/testing/audio'
 import type { StudyCard, StudyCourse, Today } from '#/lib/study/queries'
 import { SessionSummary } from './SessionSummary'
 import { StudyPage } from './StudyPage'
@@ -33,6 +34,7 @@ const card = (id: string, word: string): StudyCard => ({
   translation: null,
   ipa: null,
   wordAudio: null,
+  meaningAudio: null,
   exampleAudio: null,
   image: null,
 })
@@ -86,8 +88,19 @@ describe('TodayPanel', () => {
   })
 })
 
+const never = () => 1
+const always = () => 0
+
+let audio: ReturnType<typeof fakeAudio>
+beforeEach(() => {
+  audio = fakeAudio()
+})
+afterEach(() => {
+  audio.restore()
+})
+
 function renderSession(
-  session = startSession(['a'], []),
+  session = startSession(['a'], [], never),
   props: Partial<Parameters<typeof StudySession>[0]> = {},
 ) {
   const onAnswer = vi.fn()
@@ -109,6 +122,13 @@ function renderSession(
   return { onAnswer, onDone }
 }
 
+/** The counts above the buttons, `*` before the current card's kind. */
+const left = () =>
+  [...screen.getByRole('list', { name: 'Cards left' }).children].map(
+    (item) => (item.getAttribute('aria-current') ? '*' : '') + item.textContent,
+  )
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }))
 const typeAnswer = (text: string) => {
   fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), {
     target: { value: text },
@@ -117,16 +137,20 @@ const typeAnswer = (text: string) => {
 }
 
 describe('StudySession', () => {
-  it('checks a right answer on Enter and moves on', () => {
+  it('shows the answer without typing, then takes Good', () => {
     const { onAnswer, onDone } = renderSession()
-    typeAnswer('arrived')
-    expect(screen.getByRole('status').textContent).toBe('✓ Right')
+    press('Show answer')
+    expect(screen.queryByRole('status')).toBeNull()
+    // Nothing is saved until the student chooses.
+    expect(onAnswer).not.toHaveBeenCalled()
+    press('Good')
     expect(onAnswer).toHaveBeenCalledWith({
       cardId: 'a',
-      answer: 'arrived',
+      grade: 'good',
+      answer: null,
+      quickCheck: false,
       durationMs: 500,
     })
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     expect(onDone).toHaveBeenCalledWith(
       expect.objectContaining({
         queue: [],
@@ -134,54 +158,155 @@ describe('StudySession', () => {
       }),
     )
   })
-  it('does nothing on an empty Check', () => {
+  it('says whether a typed answer was right, and leaves the choice', () => {
     const { onAnswer } = renderSession()
-    typeAnswer('  ')
-    expect(onAnswer).not.toHaveBeenCalled()
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-  it('shows a wrong answer and brings the card back', () => {
-    const { onDone } = renderSession(startSession(['a', 'b'], []))
     typeAnswer('arive')
-    expect(screen.getByRole('status').textContent).toBe('✗ You typed: arive')
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(screen.getByText('2 left')).toBeTruthy()
-    expect(onDone).not.toHaveBeenCalled()
-  })
-  it('counts Show answer as a miss', () => {
-    const { onAnswer } = renderSession()
-    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
-    expect(screen.getByRole('status').textContent).toBe('✗ Not this time')
+    expect(screen.getByRole('status').textContent).toBe('✗ arive')
+    press('Good')
     expect(onAnswer).toHaveBeenCalledWith(
-      expect.objectContaining({ cardId: 'a', answer: null }),
+      expect.objectContaining({ grade: 'good', answer: 'arive' }),
     )
   })
-  it('shows a new card open, then as a cloze', () => {
-    renderSession(startSession([], ['a']))
-    expect(screen.getByRole('region', { name: 'Open card' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(screen.getByRole('region', { name: 'Cloze front' })).toBeTruthy()
+  it('brings a card back on Again', () => {
+    const { onAnswer, onDone } = renderSession(
+      startSession(['a', 'b'], [], never),
+    )
+    typeAnswer('arrived')
+    expect(screen.getByRole('status').textContent).toBe('✓ arrived')
+    press('Again')
+    expect(onAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({ cardId: 'a', grade: 'again' }),
+    )
+    expect(left()).toEqual(['0 new', '1 learning', '*1 review'])
+    expect(onDone).not.toHaveBeenCalled()
   })
-  it('holds at the next card while saving fails', () => {
-    renderSession(startSession(['a'], []), { blocked: true })
+  it('does not save Again on the first look at a new word', () => {
+    const { onAnswer } = renderSession(startSession([], ['a'], never))
+    expect(left()).toEqual(['*1 new', '0 learning', '0 review'])
+    press('Show answer')
+    press('Again')
+    expect(onAnswer).not.toHaveBeenCalled()
+    expect(left()).toEqual(['0 new', '*1 learning', '0 review'])
+    press('Show answer')
+    press('Good')
+    expect(onAnswer).toHaveBeenCalledTimes(1)
+  })
+  it('holds the card while saving fails', () => {
+    const { onDone } = renderSession(undefined, { blocked: true })
     expect(screen.getByRole('alert').textContent).toMatch(/Couldn't save/)
-    typeAnswer('arrive')
-    expect(
-      screen.getByRole<HTMLButtonElement>('button', { name: 'Next' }).disabled,
-    ).toBe(true)
+    press('Show answer')
+    for (const name of ['Again', 'Good']) {
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name }).disabled,
+      ).toBe(true)
+    }
+    fireEvent.keyDown(document.body, { key: '2' })
+    expect(onDone).not.toHaveBeenCalled()
   })
-  it('plays the word once on the back', () => {
-    const play = vi
-      .spyOn(window.HTMLMediaElement.prototype, 'play')
-      .mockResolvedValue()
-    const withAudio = new Map([
-      ['a', { ...card('a', 'arrive'), wordAudio: 'x.mp3' }],
+})
+
+describe('keys on the back', () => {
+  const grades = (key: string, init = {}) => {
+    const { onAnswer } = renderSession()
+    fireEvent.keyDown(document.body, { key })
+    expect(onAnswer).not.toHaveBeenCalled()
+    press('Show answer')
+    fireEvent.keyDown(document.body, { key, ...init })
+    return onAnswer.mock.calls.map(([answered]) => answered.grade)
+  }
+  it('takes 1 as Again', () => {
+    expect(grades('1')).toEqual(['again'])
+  })
+  it.each(['2', 'Enter', ' '])('takes "%s" as Good', (key) => {
+    expect(grades(key)).toEqual(['good'])
+  })
+  it.each(['1', '2'])('keeps "%s" out of the next text box', (key) => {
+    renderSession(startSession(['a', 'b'], [], never))
+    press('Show answer')
+    // False: the default action, typing the digit, was prevented.
+    expect(fireEvent.keyDown(document.body, { key })).toBe(false)
+  })
+  it('ignores a key held down from the front', () => {
+    expect(grades('Enter', { repeat: true })).toEqual([])
+  })
+  it('leaves browser shortcuts alone', () => {
+    expect(grades('1', { metaKey: true })).toEqual([])
+  })
+  it('stops a held Enter from pressing the focused button', () => {
+    renderSession()
+    press('Show answer')
+    const good = screen.getByRole('button', { name: 'Good' })
+    expect(document.activeElement).toBe(good)
+    // False: the default action, a click, was prevented.
+    expect(fireEvent.keyDown(good, { key: 'Enter', repeat: true })).toBe(false)
+  })
+})
+
+describe('sound', () => {
+  const withAudio = new Map([
+    [
+      'a',
+      {
+        ...card('a', 'arrive'),
+        wordAudio: 'w.mp3',
+        meaningAudio: 'm.mp3',
+        exampleAudio: 'e.mp3',
+      },
+    ],
+  ])
+  it('plays the word, the meaning and the example when the answer shows', () => {
+    renderSession(undefined, { cards: withAudio })
+    expect(audio.played).toEqual([])
+    press('Show answer')
+    expect(audio.played).toEqual(['/media/w.mp3'])
+    audio.end()
+    audio.end()
+    expect(audio.played).toEqual([
+      '/media/w.mp3',
+      '/media/m.mp3',
+      '/media/e.mp3',
     ])
-    renderSession(startSession(['a'], []), { cards: withAudio })
-    expect(play).not.toHaveBeenCalled()
-    typeAnswer('arrive')
-    expect(play).toHaveBeenCalledTimes(1)
-    play.mockRestore()
+  })
+  it('stops when a button is pressed', () => {
+    renderSession(undefined, { cards: withAudio })
+    press('Show answer')
+    press('Good')
+    audio.end()
+    expect(audio.played).toEqual(['/media/w.mp3'])
+  })
+})
+
+describe('quick check', () => {
+  const check = () => startSession(['a'], [], always)
+  it('asks for typing, and the student still chooses', () => {
+    const { onAnswer } = renderSession(check())
+    expect(screen.getByText('Try typing this one')).toBeTruthy()
+    typeAnswer('arive')
+    expect(screen.getByRole('status').textContent).toBe('✗ arive')
+    expect(onAnswer).not.toHaveBeenCalled()
+    press('Good')
+    expect(onAnswer).toHaveBeenCalledWith({
+      cardId: 'a',
+      grade: 'good',
+      answer: 'arive',
+      quickCheck: true,
+      durationMs: 500,
+    })
+  })
+  it('can be skipped, and is saved as asked but not typed', () => {
+    const { onAnswer } = renderSession(check())
+    press('Show answer')
+    expect(screen.queryByRole('status')).toBeNull()
+    press('Again')
+    expect(onAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        grade: 'again',
+        answer: null,
+        quickCheck: true,
+      }),
+    )
+    // It comes back as a normal card.
+    expect(screen.queryByText('Try typing this one')).toBeNull()
   })
 })
 
@@ -190,17 +315,33 @@ describe('SessionSummary', () => {
     const onBack = vi.fn()
     render(
       <SessionSummary
-        summary={{ cards: 2, rightFirstTime: 1, missed: ['b'] }}
+        summary={{ reviews: 2, remembered: 1, newWords: 1, missed: ['b'] }}
         cards={cards}
         saving
         onBack={onBack}
       />,
     )
-    expect(screen.getByText('2 cards · 1 right the first time')).toBeTruthy()
+    expect(screen.getByText('2 reviews · 1 new word')).toBeTruthy()
+    expect(screen.getByText('1 of 2 remembered the first time')).toBeTruthy()
     expect(screen.getByText('decide')).toBeTruthy()
     expect(screen.getByText('Saving your answers…')).toBeTruthy()
     const back = screen.getByRole('button', { name: 'Back to Today' })
     expect((back as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('SessionSummary with only new words', () => {
+  it('leaves out the review line', () => {
+    render(
+      <SessionSummary
+        summary={{ reviews: 0, remembered: 0, newWords: 10, missed: [] }}
+        cards={cards}
+        saving={false}
+        onBack={() => undefined}
+      />,
+    )
+    expect(screen.getByText('10 new words')).toBeTruthy()
+    expect(screen.queryByText(/remembered/)).toBeNull()
   })
 })
 
@@ -218,6 +359,7 @@ describe('StudyPage', () => {
           loadCards={async () => ({ due: [card('a', 'arrive')], fresh: [] })}
           save={save}
           makeId={() => `id${++n}`}
+          random={never}
           onFinished={onFinished}
         />
       </StrictMode>,
@@ -228,11 +370,13 @@ describe('StudyPage', () => {
     await act(async () => {
       typeAnswer('arrive')
     })
+    await act(async () => {
+      press('Good')
+    })
     expect(save).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'id1', cardId: 'a', answer: 'arrive' }),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    expect(screen.getByText('1 card · 1 right the first time')).toBeTruthy()
+    expect(screen.getByText('1 of 1 remembered the first time')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Back to Today' }))
     expect(onFinished).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy()

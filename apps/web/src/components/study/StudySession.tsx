@@ -1,34 +1,38 @@
-// One card at a time. The browser grades at once for display; the server
-// grades again when the answer is saved, and its rating is the one kept.
+// One card at a time: remember it, look, then Again or Good. Typing is always
+// optional; a quick check only asks for it, so the teacher sees some answers.
 import { useEffect, useRef, useState } from 'react'
-import {
-  ClozeBack,
-  ClozeFront,
-  OpenCard,
-  mediaUrl,
-} from '#/components/cards/CardViews'
-import { grade } from '#/lib/learning/grade'
+import { ClozeBack, ClozeFront } from '#/components/cards/CardViews'
+import { playAudio, stopAudio } from '#/components/cards/audio'
+import { grade as gradeAnswer } from '#/lib/learning/grade'
 import type { Grade } from '#/lib/learning/grade'
-import { answer } from '#/lib/learning/session'
-import type { Session } from '#/lib/learning/session'
+import { answer, counts, remaining } from '#/lib/learning/session'
+import type { Session, Step } from '#/lib/learning/session'
 import type { StudyCard } from '#/lib/study/queries'
 import { primaryButton, secondaryButton } from '#/components/buttons'
 
 export type Answered = {
   cardId: string
+  grade: Grade
+  /** What was typed; null when nothing was. */
   answer: string | null
+  /** Whether the card asked the student to type. */
+  quickCheck: boolean
+  /** From the card appearing to its answer being shown. */
   durationMs: number
 }
 
-type Back = { grade: Grade; typed: string | null }
-
-function playOnce(file: string) {
-  try {
-    void new window.Audio(mediaUrl(file)).play().catch(() => undefined)
-  } catch {
-    // No audio support: the ▶ buttons still show.
-  }
+type Back = {
+  typed: string | null
+  right: boolean
+  durationMs: number
 }
+
+const wide = 'flex-1 sm:min-w-36 sm:flex-none'
+
+/** Opening the text box on a phone brings up the keyboard, so wait for a tap. */
+const hasKeyboard = () =>
+  typeof window.matchMedia !== 'function' ||
+  window.matchMedia('(pointer: fine)').matches
 
 export function StudySession({
   initial,
@@ -45,7 +49,7 @@ export function StudySession({
   /** The course language, for grading. */
   language: string
   translationLang: string | null
-  /** Saving is failing: hold the session at the next card. */
+  /** Saving is failing: hold the session at this card. */
   blocked: boolean
   now?: () => number
   onAnswer: (answered: Answered) => void
@@ -60,32 +64,40 @@ export function StudySession({
   useEffect(() => {
     shownAt.current = now()
   }, [])
+  useEffect(() => stopAudio, [])
 
   const step = session.queue.at(0)
   const card = step ? cards.get(step.cardId) : undefined
+  const isCheck = step?.kind === 'check'
 
-  useEffect(() => {
-    if (back && card?.wordAudio) playOnce(card.wordAudio)
-  }, [back, card])
-
-  if (!step || !card) return null
-
-  function reveal(typedAnswer: string | null) {
+  function reveal(text: string) {
     if (!step || !card) return
-    const result = grade(typedAnswer, card, language)
-    onAnswer({
-      cardId: step.cardId,
-      answer: typedAnswer,
+    const typedAnswer = text.trim() ? text : null
+    setBack({
+      typed: typedAnswer,
+      right: gradeAnswer(typedAnswer, card, language) === 'good',
       durationMs: now() - shownAt.current,
     })
-    setBack({ grade: result, typed: typedAnswer })
+    playAudio(
+      [card.wordAudio, card.meaningAudio, card.exampleAudio].filter(
+        (file) => file !== null,
+      ),
+    )
   }
 
-  function next() {
-    const after = answer(
-      session,
-      step?.view === 'cloze' ? back?.grade : undefined,
-    )
+  function moveOn(grade: Grade) {
+    if (!step || !back || blocked) return
+    stopAudio()
+    if (counts(step, grade)) {
+      onAnswer({
+        cardId: step.cardId,
+        grade,
+        answer: back.typed,
+        quickCheck: isCheck,
+        durationMs: back.durationMs,
+      })
+    }
+    const after = answer(session, grade)
     setBack(null)
     setTyped('')
     setStepsDone((n) => n + 1)
@@ -94,36 +106,55 @@ export function StudySession({
     else setSession(after)
   }
 
+  // Keys on the back, as in Anki: 1 Again, 2 Good, Enter or Space Good.
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => undefined)
+  useEffect(() => {
+    onKey.current = (event) => {
+      if (!back || event.ctrlKey || event.metaKey || event.altKey) return
+      const confirm = event.key === 'Enter' || event.key === ' '
+      if (event.repeat) {
+        // Still held down from the front: don't press the focused button.
+        if (confirm) event.preventDefault()
+        return
+      }
+      if (confirm) {
+        // A focused button (▶, Again, Good) does its own thing.
+        const target = event.target
+        if (target instanceof Element && target.closest('button, a')) return
+        event.preventDefault()
+        moveOn('good')
+      } else if (event.key === '1' || event.key === '2') {
+        // Or the digit lands in the next card's text box.
+        event.preventDefault()
+        moveOn(event.key === '1' ? 'again' : 'good')
+      }
+    }
+  })
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => onKey.current(event)
+    window.addEventListener('keydown', listen)
+    return () => window.removeEventListener('keydown', listen)
+  }, [])
+
+  if (!step || !card) return null
+
   const total = stepsDone + session.queue.length
-  const nextButton = (
-    <button
-      type="button"
-      autoFocus
-      disabled={blocked}
-      onClick={next}
-      className={`${primaryButton} self-start`}
-    >
-      Next
-    </button>
-  )
+  const label = isCheck ? 'Try typing this one' : undefined
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3 text-[0.85rem] text-ink-soft">
+      <div
+        role="progressbar"
+        aria-label="Progress"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={stepsDone}
+        className="h-1.5 overflow-hidden rounded-full bg-rule"
+      >
         <div
-          role="progressbar"
-          aria-label="Progress"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={stepsDone}
-          className="h-1.5 flex-1 overflow-hidden rounded-full bg-rule"
-        >
-          <div
-            className="h-full bg-tim transition-[width]"
-            style={{ width: `${(stepsDone / total) * 100}%` }}
-          />
-        </div>
-        <span>{session.queue.length} left</span>
+          className="h-full bg-tim transition-[width]"
+          style={{ width: `${(stepsDone / total) * 100}%` }}
+        />
       </div>
 
       {blocked && (
@@ -132,68 +163,121 @@ export function StudySession({
         </p>
       )}
 
-      {step.view === 'open' ? (
+      {back ? (
         <>
-          <OpenCard card={card} translationLang={translationLang} />
-          {nextButton}
-        </>
-      ) : back ? (
-        <>
-          <p
-            className={back.grade === 'good' ? 'text-tim' : 'text-flag'}
-            role="status"
-          >
-            {back.grade === 'good' ? (
-              '✓ Right'
-            ) : back.typed === null ? (
-              '✗ Not this time'
-            ) : (
-              <>
-                ✗ You typed: <em className="font-book">{back.typed}</em>
-              </>
-            )}
-          </p>
-          <ClozeBack card={card} translationLang={translationLang} />
-          {nextButton}
+          <ClozeBack
+            card={card}
+            translationLang={translationLang}
+            label={label}
+            result={
+              // Keeps the text box's height, so the buttons don't move.
+              <div className="flex min-h-10 items-center justify-center">
+                {back.typed !== null && (
+                  <Result typed={back.typed} right={back.right} />
+                )}
+              </div>
+            }
+          />
+          <BottomBar session={session} current={step.kind}>
+            <button
+              type="button"
+              disabled={blocked}
+              onClick={() => moveOn('again')}
+              className={`${secondaryButton} ${wide}`}
+            >
+              Again
+            </button>
+            <button
+              type="button"
+              autoFocus
+              disabled={blocked}
+              onClick={() => moveOn('good')}
+              className={`${primaryButton} ${wide}`}
+            >
+              Good
+            </button>
+          </BottomBar>
         </>
       ) : (
-        <ClozeFront
-          card={card}
-          translationLang={translationLang}
-          answer={
-            <form
-              className="flex flex-wrap items-center gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (typed.trim()) reveal(typed)
-              }}
-            >
+        <form
+          key={stepsDone}
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            reveal(typed)
+          }}
+        >
+          <ClozeFront
+            card={card}
+            translationLang={translationLang}
+            label={label}
+            answer={
               <input
-                autoFocus
+                autoFocus={hasKeyboard()}
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
                 aria-label="Your answer"
-                placeholder="Type the word…"
+                placeholder={isCheck ? 'Type the word' : 'Type it (optional)'}
+                maxLength={200}
                 autoComplete="off"
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}
-                className="h-10 w-56 rounded-lg border border-rule bg-paper px-3 font-book outline-none focus:border-tim"
+                className="h-10 w-full self-center rounded-lg border border-rule bg-paper px-3 font-book outline-none focus:border-tim sm:w-72"
               />
-              <button type="submit" className={primaryButton}>
-                Check
-              </button>
-              <button
-                type="button"
-                onClick={() => reveal(null)}
-                className={secondaryButton}
-              >
-                Show answer
-              </button>
-            </form>
-          }
-        />
+            }
+          />
+          <BottomBar session={session} current={step.kind}>
+            <button type="submit" className={`${primaryButton} ${wide}`}>
+              Show answer
+            </button>
+          </BottomBar>
+        </form>
       )}
     </div>
+  )
+}
+
+/** What is left, then the buttons. Stays in reach under a long card. */
+function BottomBar({
+  session,
+  current,
+  children,
+}: {
+  session: Session
+  current: Step['kind']
+  children: React.ReactNode
+}) {
+  const left = remaining(session)
+  const now = current === 'check' ? 'review' : current
+  return (
+    <div className="sticky bottom-0 flex flex-col gap-2 bg-paper py-3">
+      <ul
+        aria-label="Cards left"
+        className="flex justify-center gap-4 text-[0.85rem] text-ink-soft"
+      >
+        {(['new', 'learning', 'review'] as const).map((kind) => (
+          <li
+            key={kind}
+            aria-current={kind === now || undefined}
+            className="aria-[current]:font-semibold aria-[current]:text-ink"
+          >
+            {left[kind]} {kind}
+          </li>
+        ))}
+      </ul>
+      <div className="flex justify-center gap-3">{children}</div>
+    </div>
+  )
+}
+
+function Result({ typed, right }: { typed: string; right: boolean }) {
+  return (
+    <p role="status" className={right ? 'text-tim' : 'text-flag'}>
+      <span role="img" aria-label={right ? 'Right' : 'Wrong'}>
+        {right ? '✓' : '✗'}
+      </span>{' '}
+      <em className="font-book">{typed}</em>
+    </p>
   )
 }

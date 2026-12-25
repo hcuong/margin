@@ -5,7 +5,7 @@ import { drizzle } from 'drizzle-orm/d1'
 import { cardStates, cards, courses, reviews } from '#/lib/db/schema'
 import { localDay, startOfNextDay, streak } from '#/lib/learning/days'
 import { estimateMinutes } from '#/lib/learning/estimate'
-import { grade } from '#/lib/learning/grade'
+import type { Grade } from '#/lib/learning/grade'
 import { AGAIN, GOOD, review } from '#/lib/learning/scheduler'
 import type { Rating } from '#/lib/learning/scheduler'
 import { MAX_REVIEWS } from '#/lib/learning/session'
@@ -32,6 +32,7 @@ export type StudyCard = {
   translation: string | null
   ipa: string | null
   wordAudio: string | null
+  meaningAudio: string | null
   exampleAudio: string | null
   image: string | null
 }
@@ -57,6 +58,7 @@ const cardColumns = {
   translation: cards.translation,
   ipa: cards.ipa,
   wordAudio: cards.wordAudio,
+  meaningAudio: cards.meaningAudio,
   exampleAudio: cards.exampleAudio,
   image: cards.image,
 }
@@ -201,8 +203,8 @@ export async function getSessionCards(
 export type SavedReview = { rating: Rating; duplicate: boolean }
 
 /**
- * Grades an answer, runs the scheduler and saves the new state and the
- * review together. A review id seen before changes nothing. Null if the card
+ * Runs the scheduler and saves the new state and the review together.
+ * A review id seen before changes nothing. Null if the card
  * doesn't exist or is hidden.
  */
 export async function saveReview(
@@ -210,8 +212,12 @@ export async function saveReview(
   input: Who & {
     id: string
     cardId: string
-    /** What was typed; null when the answer was shown. */
+    /** Again or Good, as the student chose. */
+    grade: Grade
+    /** What was typed; null when nothing was. */
     answer: string | null
+    /** Whether the card asked the student to type. */
+    quickCheck: boolean
     durationMs: number
   },
 ): Promise<SavedReview | null> {
@@ -226,14 +232,8 @@ export async function saveReview(
   if (earlier) return { rating: earlier.rating as Rating, duplicate: true }
 
   const card = await orm
-    .select({
-      word: cards.word,
-      exampleWord: cards.exampleWord,
-      meaningWord: cards.meaningWord,
-      language: courses.language,
-    })
+    .select({ id: cards.id })
     .from(cards)
-    .innerJoin(courses, eq(courses.id, cards.courseId))
     .where(
       and(
         eq(cards.courseId, courseId),
@@ -250,8 +250,7 @@ export async function saveReview(
     eq(cardStates.cardId, cardId),
   )
   const stored = await orm.select().from(cardStates).where(key).get()
-  const rating =
-    grade(input.answer, card, card.language) === 'good' ? GOOD : AGAIN
+  const rating = input.grade === 'good' ? GOOD : AGAIN
   const next = await review(cardId, stored ?? null, rating, now)
   const day = localDay(now, input.timeZone)
 
@@ -267,6 +266,7 @@ export async function saveReview(
       day,
       rating,
       answer: input.answer,
+      quickCheck: input.quickCheck,
       durationMs: Math.round(
         Math.min(Math.max(input.durationMs, 0), MAX_DURATION_MS),
       ),

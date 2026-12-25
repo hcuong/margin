@@ -2,11 +2,15 @@
 // long as the page is open; after the second failure the page is told, so it
 // can stop the session until saving works again.
 
+import type { Grade } from '#/lib/learning/grade'
+
 export type PendingReview = {
   /** Made in the browser, so a retried save is recognised by the server. */
   id: string
   cardId: string
+  grade: Grade
   answer: string | null
+  quickCheck: boolean
   durationMs: number
 }
 

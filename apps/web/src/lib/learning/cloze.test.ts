@@ -31,12 +31,23 @@ describe('splitAt', () => {
 })
 
 describe('hintFor', () => {
-  it('gives the first letter', () => {
-    expect(hintFor('arrived')).toBe('a…')
-    expect(hintFor('Éclair')).toBe('É…')
+  // Kept on one line with no-break spaces.
+  const hint = (word: string) => hintFor(word).replace(/\u00a0/g, ' ')
+  it('shows the first and last letters', () => {
+    expect(hint('attack')).toBe('a _ _ _ _ k')
+    expect(hint('able')).toBe('a _ _ e')
   })
-
-  it('keeps a whole emoji or accented letter together', () => {
-    expect(hintFor('école')).toBe('é…')
+  it('shows only the first letter of a short word', () => {
+    expect(hint('age')).toBe('a _ _')
+    expect(hint('go')).toBe('g _')
+  })
+  it('hints each word of a phrase', () => {
+    expect(hint('give up')).toBe('g _ _ e   u _')
+  })
+  it('keeps marks that are not letters', () => {
+    expect(hint('well-known')).toBe('w _ _ _ - _ _ _ _ n')
+  })
+  it('counts an accented letter once', () => {
+    expect(hint('e\u0301cole')).toBe('e\u0301 _ _ _ e')
   })
 })

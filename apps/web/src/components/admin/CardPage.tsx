@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { CourseSummary } from '#/lib/courses/browse'
 import type { CardSearch } from '#/lib/admin/search'
-import { ClozeBack, ClozeFront, OpenCard } from '#/components/cards/CardViews'
+import { ClozeBack, ClozeFront } from '#/components/cards/CardViews'
 import type { CardFields } from '#/components/cards/CardViews'
 import { Badge } from './CoursesPage'
 
@@ -58,8 +58,7 @@ export function CardPage({
         {card.hidden && <Badge>hidden</Badge>}
       </p>
 
-      <div className="grid items-start gap-5 lg:grid-cols-3">
-        <OpenCard card={card} translationLang={course.translation} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         <ClozeFront card={card} translationLang={course.translation} />
         <ClozeBack card={card} translationLang={course.translation} />
       </div>

@@ -19,7 +19,8 @@ Typing every answer is also slow, especially on a phone.
 2. **Always something to do:** try to remember, then look.
 3. **Typing is optional.**
 4. **Students hear every word** without looking for a play button.
-5. **Stay honest:** a few random cards are graded by the app.
+5. **Give teachers some typed answers** to look at, without grading or forcing
+   the student.
 
 ## Non-goals
 
@@ -31,14 +32,22 @@ Typing every answer is also slow, especially on a phone.
 
 ## The card
 
-**Front:** "New word" (new words only), the meaning and the example with the
-word blanked, the translation, the first-letter hint, an optional text box and
-**Show answer**.
+Both sides share one layout, so the answer appears where the hint was:
 
-**Back:** the word, IPA, the meaning, the example with the word marked, the
-translation, the picture, ▶ buttons, then **Again** and **Good**. If the student
-typed something, it also says whether that was right. They still choose the
-button themselves.
+1. The picture.
+2. **Front:** a large hint, the first and last letters (`a _ _ _ _ k`; words of
+   up to 3 letters show only the first). **Back:** the word, IPA and ▶.
+3. The meaning and the example, with the word blanked. On the back the word is
+   marked in the example, and both have ▶.
+4. The translation.
+5. **Front:** an optional text box. **Back:** if the student typed something,
+   what they typed with ✓ or ✗. They still choose the button themselves.
+
+A bar at the bottom of the screen holds what is left ("16 new · 2 learning ·
+0 review", the current card's kind in bold) above the buttons: **Show answer** on
+the front, **Again** and **Good** on the back. "Learning" is cards that came back
+after Again. The hint is in the text color: red would look like an error, and
+purple means Vietnamese.
 
 - **Again:** the card comes back 3 cards later, until it gets Good.
 - **Good:** done for today. The scheduler picks the next day.
@@ -62,31 +71,33 @@ before answering the word again, it is simply still new next time.
 
 ### Sound
 
-When the back opens, the word plays, then the example (typically about 4
-seconds together in the current course). The buttons work right away, and
+When the back opens, the word plays, then the meaning, then the example (about
+8 seconds together in the current course). The buttons work right away, and
 pressing one stops the sound. Missing or blocked audio never stops the student.
 
 ### Quick check
 
-About 1 in 10 **due reviews**, picked at random when the session starts, must be
-typed. The front says "Quick check: type this one", with **Check** and
-**I don't know**.
+About 1 in 10 **due reviews**, picked at random when the session starts, says
+"Try typing this one". Everything else is the same card: typing can be skipped,
+the back says whether a typed answer was right, and the student chooses Again or
+Good.
 
-- The app grades it with the existing rules (`grade.ts`): right is Good, wrong
-  or "I don't know" is Again. The back shows the result and **Next**.
-- Never on new words, or on a card coming back in the same session.
-- A missed one comes back as a normal card.
+What they typed is saved, with a mark that the card asked for it, so a teacher
+can later see how students really write the words. Never on new words, or on a
+card coming back in the same session.
+
+_Considered and dropped:_ the app grading these cards, and checking only words
+the student is confident about. Both add rules for little gain.
 
 ### Keys and phones
 
 Where nothing else is decided, follow Anki.
 
-- Front: Enter shows the answer, typed or not. In a quick check, Enter checks,
-  and does nothing while the box is empty.
+- Front: Enter shows the answer, typed or not.
 - Back: `1` is Again, `2` is Good, and Enter or Space is Good, as in Anki. A key
   held down from the front is ignored, so it can't grade the card by accident.
-- On a phone, the keyboard opens only when the student taps the box, except in
-  a quick check. On a laptop the box is ready to type in.
+- On a phone, the keyboard opens only when the student taps the box. On a laptop
+  the box is ready to type in.
 
 ## Summary
 
@@ -102,16 +113,14 @@ Missed: arrive, harm
 ## What we give up
 
 Students grade themselves, so someone can press Good on everything. "Days
-studied" stays reliable, but "% right" from normal cards does not. Quick checks
-are the fair measure, so they are marked in the review log and a teacher's
-"% right" should use only those.
+studied" stays reliable, but "% right" does not. The answers typed in quick
+checks give the teacher a second look: a student who always presses Good but
+types the words wrong, or never types, stands out.
 
 ## Data and rules
 
-- `saveReview` takes the student's rating and, if they typed, the text. For a
-  quick check the server ignores the rating and grades the text itself.
-- An answer is saved when a button is pressed (for a quick check, on Check or
-  I don't know), not when the answer is shown.
+- `saveReview` takes the student's rating and what they typed, if anything.
+- An answer is saved when Again or Good is pressed, not when the answer is shown.
 - `reviews` gets one new column, `quick_check` (yes/no, default no), in a new
   migration. It comes with the quick check step.
 - `session.ts` loses the `open` view. A step knows whether it is a first look at
@@ -133,8 +142,7 @@ Built in one go, then reviewed together.
 - `session`: a new word's first Again is not saved and comes back 3 later; first
   Good is saved; quick checks are only picked from due reviews; the summary
   leaves out first looks.
-- Server: the rating sent is the one kept, except in a quick check; a retried
-  save still counts once.
+- Server: the rating sent is the one kept; a retried save still counts once.
 - Study page: optional typing, both buttons, keys, sound order and stopping,
   studying with no audio.
 - By hand: a full session on phone and laptop widths, in light and dark mode.

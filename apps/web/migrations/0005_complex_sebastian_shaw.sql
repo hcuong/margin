@@ -1,0 +1,1 @@
+ALTER TABLE `reviews` ADD `quick_check` integer DEFAULT false NOT NULL;

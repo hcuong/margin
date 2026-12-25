@@ -59,13 +59,16 @@ async function addCourse(id: string, count: number, hidden: number[] = []) {
 const user = { userId: 'u1', courseId: 'c', timeZone }
 
 let reviewCount = 0
-function answer(cardId: string, typed: string | null, now = NOW) {
+/** The student presses Again or Good. */
+function answer(cardId: string, grade: 'again' | 'good', now = NOW) {
   reviewCount++
   return saveReview(db, {
     ...user,
     id: `r${reviewCount}`,
     cardId,
-    answer: typed,
+    grade,
+    answer: null,
+    quickCheck: false,
     durationMs: 3000,
     now,
   })
@@ -218,8 +221,8 @@ describe('a first day', () => {
 })
 
 describe('saveReview', () => {
-  it('grades, schedules and logs a right answer', async () => {
-    expect(await answer('g0', ' Word0 ')).toMatchObject({
+  it('schedules and logs an answer', async () => {
+    expect(await answer('g0', 'good')).toMatchObject({
       rating: 3,
       duplicate: false,
     })
@@ -240,21 +243,42 @@ describe('saveReview', () => {
         reviewedAt: NOW,
         day: '2026-12-15',
         rating: 3,
-        answer: ' Word0 ',
+        answer: null,
         durationMs: 3000,
+        quickCheck: false,
       },
     ])
   })
-  it('rates a wrong or shown answer Again', async () => {
-    expect((await answer('g0', 'nope'))?.rating).toBe(1)
-    expect((await answer('g1', null))?.rating).toBe(1)
+  it('keeps the student’s own grade, whatever they typed', async () => {
+    const own = { ...user, durationMs: 1, now: NOW, quickCheck: false }
+    const typo = { ...own, id: 'a', cardId: 'g0', answer: 'wrod0' }
+    expect((await saveReview(db, { ...typo, grade: 'good' }))?.rating).toBe(3)
+    const right = { ...own, id: 'b', cardId: 'g1', answer: 'word1' }
+    expect((await saveReview(db, { ...right, grade: 'again' }))?.rating).toBe(1)
+  })
+  it('marks a quick check and keeps what was typed', async () => {
+    const saved = await saveReview(db, {
+      ...user,
+      id: 'a',
+      cardId: 'g0',
+      grade: 'good',
+      answer: 'wrod0',
+      quickCheck: true,
+      durationMs: 1,
+      now: NOW,
+    })
+    expect(saved?.rating).toBe(3)
+    const [row] = await drizzle(db).select().from(reviews)
+    expect(row).toMatchObject({ answer: 'wrod0', quickCheck: true })
   })
   it('ignores a retried save', async () => {
     const save = {
       ...user,
       id: 'same',
       cardId: 'g0',
+      grade: 'good' as const,
       answer: 'word0',
+      quickCheck: false,
       durationMs: 1000,
       now: NOW,
     }
@@ -269,14 +293,14 @@ describe('saveReview', () => {
     expect(state.reps).toBe(1)
   })
   it('keeps the first day when a card is answered again', async () => {
-    await answer('g0', 'nope')
-    await answer('g0', 'word0', NOW + 2 * DAY)
+    await answer('g0', 'again')
+    await answer('g0', 'good', NOW + 2 * DAY)
     const [state] = await drizzle(db).select().from(cardStates)
     expect(state).toMatchObject({ reps: 2, firstDay: '2026-12-15' })
   })
   it('refuses hidden and unknown cards', async () => {
-    expect(await answer('g2', 'word2')).toBeNull()
-    expect(await answer('zzz', 'word2')).toBeNull()
+    expect(await answer('g2', 'good')).toBeNull()
+    expect(await answer('zzz', 'good')).toBeNull()
     expect(await drizzle(db).select().from(reviews)).toEqual([])
   })
   it('caps the time taken at 5 minutes', async () => {
@@ -284,7 +308,9 @@ describe('saveReview', () => {
       ...user,
       id: 'slow',
       cardId: 'g0',
+      grade: 'good' as const,
       answer: 'word0',
+      quickCheck: false,
       durationMs: 3_600_000,
       now: NOW,
     })
@@ -295,14 +321,14 @@ describe('saveReview', () => {
 
 describe('later days', () => {
   it('counts new cards against the day they were started', async () => {
-    for (const id of ['g0', 'g1', 'g3']) await answer(id, 'x')
+    for (const id of ['g0', 'g1', 'g3']) await answer(id, 'again')
     expect((await getToday(db, { ...user, now: NOW })).fresh).toBe(7)
     const tomorrow = await getToday(db, { ...user, now: NOW + DAY })
     expect(tomorrow.fresh).toBe(10)
   })
   it('makes answered cards due again and counts the streak', async () => {
-    await answer('g0', 'word0')
-    await answer('g1', 'nope')
+    await answer('g0', 'good')
+    await answer('g1', 'again')
     const later = NOW + 30 * DAY
     const today = await getToday(db, { ...user, now: later })
     expect(today.due).toBe(2)
@@ -312,11 +338,11 @@ describe('later days', () => {
     expect(due.map((c) => c.id)).toEqual(['g1', 'g0'])
     expect(fresh.map((c) => c.id)).not.toContain('g0')
 
-    await answer('g0', 'word0', NOW + DAY)
+    await answer('g0', 'good', NOW + DAY)
     expect((await getToday(db, { ...user, now: NOW + DAY })).streak).toBe(2)
   })
   it('leaves hidden cards out of reviews', async () => {
-    await answer('g0', 'word0')
+    await answer('g0', 'good')
     await drizzle(db)
       .update(cards)
       .set({ hidden: true })

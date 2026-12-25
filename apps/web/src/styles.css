@@ -57,7 +57,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-tim);
   outline-offset: 2px;
-  border-radius: 3px;
 }
 
 @layer components {

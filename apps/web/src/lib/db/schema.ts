@@ -110,9 +110,14 @@ export const reviews = sqliteTable(
     day: text('day').notNull(),
     // 1 Again, 3 Good.
     rating: integer('rating').notNull(),
-    // What was typed; null when the answer was shown.
+    // What was typed; null when nothing was.
     answer: text('answer'),
     durationMs: integer('duration_ms').notNull(),
+    // Whether the card asked the student to type, so the teacher can compare
+    // `answer` with the word. The rating is still the student's own.
+    quickCheck: integer('quick_check', { mode: 'boolean' })
+      .notNull()
+      .default(false),
   },
   (table) => [
     index('reviews_user_course_day').on(

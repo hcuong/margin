@@ -2,6 +2,8 @@ import type { StudyCard } from '#/lib/study/queries'
 import type { Summary } from '#/lib/learning/session'
 import { primaryButton } from '#/components/buttons'
 
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`
+
 export function SessionSummary({
   summary,
   cards,
@@ -14,13 +16,19 @@ export function SessionSummary({
   saving: boolean
   onBack: () => void
 }) {
+  const did = [
+    summary.reviews > 0 && count(summary.reviews, 'review'),
+    summary.newWords > 0 && count(summary.newWords, 'new word'),
+  ].filter((part) => part !== false)
   return (
     <section className="flex flex-col items-start gap-3">
       <h1 className="font-book text-2xl font-semibold">Done!</h1>
-      <p>
-        {summary.cards} {summary.cards === 1 ? 'card' : 'cards'} ·{' '}
-        {summary.rightFirstTime} right the first time
-      </p>
+      <p>{did.join(' · ')}</p>
+      {summary.reviews > 0 && (
+        <p>
+          {summary.remembered} of {summary.reviews} remembered the first time
+        </p>
+      )}
       {summary.missed.length > 0 && (
         <>
           <h2 className="mt-2 font-semibold">Missed</h2>

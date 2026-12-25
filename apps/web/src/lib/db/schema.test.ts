@@ -121,6 +121,7 @@ describe('schema', () => {
       day: '2023-11-14',
       rating: 3,
       answer: 'cat',
+      quickCheck: false,
       durationMs: 4200,
     }
     await db.insert(reviews).values(review)

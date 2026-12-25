@@ -173,6 +173,7 @@ describe('CardPage', () => {
     translation: 'sợ',
     ipa: null,
     wordAudio: null,
+    meaningAudio: null,
     exampleAudio: null,
     image: null,
   }
@@ -187,7 +188,6 @@ describe('CardPage', () => {
         search={{}}
       />,
     )
-    expect(screen.getByRole('region', { name: 'Open card' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Cloze front' })).toBeTruthy()
     expect(screen.getByRole('region', { name: 'Cloze back' })).toBeTruthy()
     expect(screen.getByText(/#12/)).toBeTruthy()

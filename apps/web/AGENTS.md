@@ -81,13 +81,21 @@ Never edit an applied migration; add a new one.
 - Learning logic is pure, in `src/lib/learning/`: grading (`grade.ts`), days
   starting at 4 a.m. local (`days.ts`), FSRS-6 via ts-fsrs with whole-day
   intervals only (`scheduler.ts`), the session queue with same-session
-  repeats and the 100-review cap (`session.ts`).
+  repeats, quick checks and the 100-review cap (`session.ts`).
+- Students always grade themselves, Again or Good, and typing is optional. About
+  1 in 10 due reviews is a quick check: it asks the student to type, so the
+  teacher has some typed answers to look at. It changes nothing else. Again on the
+  first look at a new word is not saved (`counts` in `session.ts`). Design:
+  `docs/superpowers/specs/2026-12-25-simple-card-design.md`.
 - `src/lib/study/`: queries (`queries.ts`), server functions
   (`functions.ts`, each checks sign-in and `canStudy` itself) and
   `canStudy` (`access.ts`, admins only until classes exist).
 - Tables: `card_states` (one FSRS state per user and card) and `reviews` (one
   row per answer, never updated, with the student's local `day`). The server
-  grades every answer; the browser's grade is only for display.
+  keeps the student's grade and what they typed; `reviews.quick_check` says
+  whether the card asked for typing.
+- Card sound goes through `src/components/cards/audio.ts`, so only one thing
+  plays at a time. Tests use `fakeAudio()` from `src/lib/testing/audio.ts`.
 - The browser saves answers in the background (`src/components/study/saver.ts`)
   with ids it makes, so a retried save is stored once. React mounts twice in
   dev: anything opened in an effect must survive close-then-open.

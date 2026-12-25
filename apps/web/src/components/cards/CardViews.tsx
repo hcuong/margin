@@ -1,7 +1,7 @@
-// The card as students meet it: open the first time, then as a cloze (front
-// and back). Display only: no checking, no database. Used by the admin
-// preview and the study screen.
+// The card as students meet it, front and back. Display only: no checking, no
+// database. Used by the admin preview and the study screen.
 import { hintFor, splitAt } from '#/lib/learning/cloze'
+import { mediaUrl, playAudio } from './audio'
 
 export type CardFields = {
   word: string
@@ -12,6 +12,7 @@ export type CardFields = {
   translation: string | null
   ipa: string | null
   wordAudio: string | null
+  meaningAudio: string | null
   exampleAudio: string | null
   image: string | null
 }
@@ -22,15 +23,13 @@ type Props = {
   translationLang?: string | null
 }
 
-export const mediaUrl = (file: string) => `/media/${file}`
-
 function PlayButton({ file, label }: { file: string; label: string }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
-      onClick={() => void new window.Audio(mediaUrl(file)).play()}
+      onClick={() => playAudio([file])}
       className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-tim hover:bg-tim-soft"
     >
       ▶
@@ -88,19 +87,16 @@ function Sheet({
   )
 }
 
-function WordHeader({ card }: { card: CardFields }) {
+/** The top line: the hint on the front, the word in the same place on the back. */
+function TopLine({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule pb-3">
-      <h3 className="font-book text-[1.75rem] leading-tight font-semibold">
-        {card.word}
-      </h3>
-      {card.ipa && <p className="text-ink-soft">{card.ipa}</p>}
-      {card.wordAudio && (
-        <PlayButton file={card.wordAudio} label="Play the word" />
-      )}
+    <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule pb-3">
+      {children}
     </div>
   )
 }
+
+const topWord = 'font-book text-[1.75rem] leading-tight font-semibold'
 
 function Example({
   card,
@@ -132,69 +128,87 @@ function Translation({ card, translationLang }: Props) {
   )
 }
 
+/** Its height is kept while it loads, so nothing below it moves. */
 function Picture({ card }: { card: CardFields }) {
   if (!card.image) return null
   return (
     <img
       src={mediaUrl(card.image)}
       alt=""
-      loading="lazy"
-      className="max-h-56 w-auto self-start rounded-md"
+      className="h-36 w-auto max-w-full self-center rounded-md object-contain sm:h-56"
     />
   )
 }
 
-/** The first meeting with a word: everything shown. */
-export function OpenCard({ card, translationLang }: Props) {
-  return (
-    <Sheet title="Open card">
-      <WordHeader card={card} />
-      <p>{card.meaning}</p>
-      <Example card={card} as="mark" withAudio />
-      <Translation card={card} translationLang={translationLang} />
-      <Picture card={card} />
-    </Sheet>
-  )
-}
-
 /**
- * The question: the word is blanked wherever it appears. `answer` replaces
- * the disabled text box (the study screen puts a working one there).
+ * The question: the word is blanked wherever it appears. `label` says when a
+ * card is special. `answer` replaces the disabled text box (the study screen
+ * puts a working one there).
  */
 export function ClozeFront({
   card,
   translationLang,
+  label,
   answer,
-}: Props & { answer?: React.ReactNode }) {
+}: Props & { label?: string; answer?: React.ReactNode }) {
   return (
     <Sheet title="Cloze front">
+      {label && <p className="text-[0.9rem] font-medium">{label}</p>}
+      <Picture card={card} />
+      <TopLine>
+        <p aria-label="Hint" className={topWord}>
+          {hintFor(card.word)}
+        </p>
+      </TopLine>
       <p>
         <WithPart text={card.meaning} part={card.meaningWord} as="blank" />
       </p>
       <Example card={card} as="blank" withAudio={false} />
       <Translation card={card} translationLang={translationLang} />
-      <p className="font-mono tracking-widest text-ink-soft">
-        {hintFor(card.exampleWord)}
-      </p>
       {answer ?? (
         <input
           disabled
           aria-label="Your answer"
           placeholder="Type the word…"
-          className="h-10 w-56 rounded-lg border border-rule bg-paper px-3 font-book"
+          className="h-10 w-full self-center rounded-lg border border-rule bg-paper px-3 font-book sm:w-72"
         />
       )}
     </Sheet>
   )
 }
 
-/** The answer: the word, its sound, and the example with the word marked. */
-export function ClozeBack({ card }: Props) {
+/**
+ * The answer, laid out like the front so nothing jumps. `result` goes where
+ * the text box was.
+ */
+export function ClozeBack({
+  card,
+  translationLang,
+  label,
+  result,
+}: Props & { label?: string; result?: React.ReactNode }) {
   return (
     <Sheet title="Cloze back">
-      <WordHeader card={card} />
-      <Example card={card} as="mark" withAudio />
+      {label && <p className="text-[0.9rem] font-medium">{label}</p>}
       <Picture card={card} />
+      <TopLine>
+        <h3 className={topWord}>{card.word}</h3>
+        {card.ipa && <p className="text-ink-soft">{card.ipa}</p>}
+        {card.wordAudio && (
+          <PlayButton file={card.wordAudio} label="Play the word" />
+        )}
+      </TopLine>
+      <p className="flex items-start gap-2">
+        <span className="flex-1">{card.meaning}</span>
+        {card.meaningAudio && (
+          <span className="-my-1 flex">
+            <PlayButton file={card.meaningAudio} label="Play the meaning" />
+          </span>
+        )}
+      </p>
+      <Example card={card} as="mark" withAudio />
+      <Translation card={card} translationLang={translationLang} />
+      {result}
     </Sheet>
   )
 }

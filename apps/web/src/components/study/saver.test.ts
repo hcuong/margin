@@ -4,7 +4,9 @@ import { ReviewSaver } from './saver'
 const review = (id: string) => ({
   id,
   cardId: 'g0',
+  grade: 'good' as const,
   answer: 'word',
+  quickCheck: false,
   durationMs: 1000,
 })
 

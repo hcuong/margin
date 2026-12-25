@@ -69,13 +69,15 @@ export const studyCards = createServerFn({ method: 'GET' })
     })
   })
 
-/** Saves one answer. The server grades it; the browser's grade isn't sent. */
+/** Saves one answer, with the student's own grade. */
 export const studySave = createServerFn({ method: 'POST' })
   .validator(
     where.extend({
       id: z.string().min(1).max(64),
       cardId: z.string().min(1),
+      grade: z.enum(['good', 'again']),
       answer: z.string().max(200).nullable(),
+      quickCheck: z.boolean(),
       durationMs: z.number().finite(),
     }),
   )
