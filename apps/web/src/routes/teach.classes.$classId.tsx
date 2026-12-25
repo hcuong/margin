@@ -40,10 +40,6 @@ function TeachClassRoute() {
         await renewJoinCode({ data: { classId } })
         await refresh()
       }}
-      onNewPerDay={async (newPerDay) => {
-        await updateClass({ data: { classId, newPerDay } })
-        await refresh()
-      }}
       onReset={async (userId) => {
         const { password } = await resetStudentPassword({ data: { userId } })
         return password

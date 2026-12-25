@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { field, smallButton } from '#/components/buttons'
+import { smallButton } from '#/components/buttons'
 import { formatDay } from '#/components/admin/format'
 import { formatJoinCode } from '#/lib/classes/codes'
 import type { ClassDetail, Student } from '#/lib/classes/queries'
-import { MAX_NEW_PER_DAY, MIN_NEW_PER_DAY } from '#/lib/classes/rules'
 
 type RowState =
   | { kind: 'idle' }
@@ -120,7 +119,6 @@ export function TeachClassPage({
   joinPath,
   onJoining,
   onNewCode,
-  onNewPerDay,
   onReset,
   onRemove,
   onCopy = (path) =>
@@ -132,15 +130,12 @@ export function TeachClassPage({
   joinPath: string
   onJoining: (open: boolean) => Promise<void>
   onNewCode: () => Promise<void>
-  onNewPerDay: (count: number) => Promise<void>
   onReset: (userId: string) => Promise<string>
   onRemove: (userId: string) => Promise<void>
   /** Copies the full join link for `path`. */
   onCopy?: (path: string) => Promise<void>
 }) {
-  const [perDay, setPerDay] = useState(info.newPerDay)
   const [copied, setCopied] = useState(false)
-  const [saved, setSaved] = useState(false)
 
   return (
     <div className="flex flex-col gap-6">
@@ -184,33 +179,6 @@ export function TeachClassPage({
           New code
         </button>
       </section>
-
-      <form
-        className="flex flex-wrap items-center gap-3"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void onNewPerDay(perDay).then(() => setSaved(true))
-        }}
-      >
-        <label className="flex items-center gap-2">
-          New cards per day
-          <input
-            type="number"
-            required
-            min={MIN_NEW_PER_DAY}
-            max={MAX_NEW_PER_DAY}
-            value={perDay}
-            onChange={(event) => {
-              setPerDay(Number(event.target.value))
-              setSaved(false)
-            }}
-            className={`${field} w-20`}
-          />
-        </label>
-        <button type="submit" className={smallButton}>
-          {saved ? 'Saved' : 'Save'}
-        </button>
-      </form>
 
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Students ({students.length})</h2>

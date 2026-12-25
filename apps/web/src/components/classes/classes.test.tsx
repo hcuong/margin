@@ -173,7 +173,6 @@ const teacherClass: TeacherClass = {
   courseTitle: '4000 Essential English Words 1',
   joinCode: 'ABCDEFGH',
   joining: true,
-  newPerDay: 10,
   studentCount: 24,
   createdAt: 1,
 }
@@ -199,14 +198,12 @@ describe('TeachPage', () => {
     expect(screen.getByText('Test course (test only)')).toBeTruthy()
     change('Name', ' 10A2 ')
     change('Course', 'test')
-    change('New cards per day', '15')
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create class' }))
     })
     expect(onCreate).toHaveBeenCalledWith({
       name: '10A2',
       courseId: 'test',
-      newPerDay: 15,
     })
   })
 })
@@ -220,7 +217,6 @@ const detail: ClassDetail = {
   courseTitle: '4000 Essential English Words 1',
   joinCode: 'ABCDEFGH',
   joining: true,
-  newPerDay: 10,
 }
 
 const students: Student[] = [
@@ -237,7 +233,6 @@ describe('TeachClassPage', () => {
     const handlers = {
       onJoining: vi.fn(async () => undefined),
       onNewCode: vi.fn(async () => undefined),
-      onNewPerDay: vi.fn(async () => undefined),
       onReset: vi.fn(async () => 'k7m2-x9pq'),
       onRemove: vi.fn(async () => undefined),
       onCopy: vi.fn(async () => undefined),
@@ -264,9 +259,6 @@ describe('TeachClassPage', () => {
     expect(h.onJoining).toHaveBeenCalledWith(false)
     fireEvent.click(screen.getByRole('button', { name: 'New code' }))
     expect(h.onNewCode).toHaveBeenCalled()
-    change('New cards per day', '20')
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(h.onNewPerDay).toHaveBeenCalledWith(20)
   })
 
   it('resets a password after asking, and shows it once', async () => {

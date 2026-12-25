@@ -16,7 +16,6 @@ import {
   newJoinCode,
   removeStudent,
   setJoining,
-  setNewPerDay,
   teachableCourses,
   userLogin,
 } from './queries'
@@ -66,7 +65,7 @@ afterEach(async () => {
 })
 
 const make = (teacherId = 't1', name = '10A1 English', now = 1000) =>
-  createClass(db, { teacherId, name, courseId: 'real', newPerDay: 10, now })
+  createClass(db, { teacherId, name, courseId: 'real', now })
 
 describe('createClass and listTeacherClasses', () => {
   it('makes a class with a code and lists it with its student count', async () => {
@@ -83,7 +82,6 @@ describe('createClass and listTeacherClasses', () => {
       courseTitle: 'Course real',
       joinCode: made.joinCode,
       joining: true,
-      newPerDay: 10,
       studentCount: 1,
     })
   })
@@ -163,12 +161,6 @@ describe('joining', () => {
       email: 'minh@students.invalid',
     })
     expect(await userLogin(db, 'nobody')).toBeNull()
-  })
-
-  it('sets new cards per day', async () => {
-    const made = await make()
-    await setNewPerDay(db, made.id, 20)
-    expect((await getClass(db, made.id))?.newPerDay).toBe(20)
   })
 })
 

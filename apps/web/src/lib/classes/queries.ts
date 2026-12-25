@@ -12,7 +12,6 @@ export type TeacherClass = {
   courseTitle: string
   joinCode: string
   joining: boolean
-  newPerDay: number
   studentCount: number
   createdAt: number
 }
@@ -26,7 +25,6 @@ export type ClassDetail = {
   courseTitle: string
   joinCode: string
   joining: boolean
-  newPerDay: number
 }
 
 export type Student = {
@@ -74,7 +72,6 @@ export async function createClass(
     teacherId: string
     name: string
     courseId: string
-    newPerDay: number
     now: number
   },
 ): Promise<{ id: string; joinCode: string }> {
@@ -86,7 +83,6 @@ export async function createClass(
       teacherId: input.teacherId,
       courseId: input.courseId,
       joinCode,
-      newPerDay: input.newPerDay,
       createdAt: input.now,
     })
     return { id, joinCode }
@@ -105,7 +101,6 @@ export async function listTeacherClasses(
       courseTitle: courses.title,
       joinCode: classes.joinCode,
       joining: classes.joining,
-      newPerDay: classes.newPerDay,
       studentCount: count(classMembers.userId),
       createdAt: classes.createdAt,
     })
@@ -131,7 +126,6 @@ export async function getClass(
       courseTitle: courses.title,
       joinCode: classes.joinCode,
       joining: classes.joining,
-      newPerDay: classes.newPerDay,
     })
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId))
@@ -230,17 +224,6 @@ export async function newJoinCode(
       .where(eq(classes.id, classId))
     return joinCode
   })
-}
-
-export async function setNewPerDay(
-  db: D1Database,
-  classId: string,
-  newPerDay: number,
-): Promise<void> {
-  await drizzle(db)
-    .update(classes)
-    .set({ newPerDay })
-    .where(eq(classes.id, classId))
 }
 
 /** A student's classes, by name. */

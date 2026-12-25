@@ -25,7 +25,7 @@ and every answer is saved.
 ## Goals
 
 1. **A Today screen** for a course: streak, "N due · M new · about X min", Start.
-2. **A study session:** due reviews first, then up to 10 new cards. A new card
+2. **A study session:** due reviews first, then up to 20 new cards. A new card
    is shown open first, then comes back as a cloze a few cards later.
 3. **Automatic grading:** the typed answer matches the word or a form of it
    → Good; wrong or "Show answer" → Again.
@@ -96,8 +96,9 @@ For where the session runs:
 - **A session has at most 100 reviews**, the most overdue first, then the
   day's new cards. After a long break the Today screen still shows every due
   card, and Start begins the next 100.
-- **New cards per day: 10**, a constant until classes add the setting. A card
-  counts against a day's new cards on the day of its first review.
+- **New cards per day:** 20, and each student can change it per course on the
+  Today screen (5, 10, 15, 20, 30 or 50; changed 2026-12-25, was 10). A change
+  applies the same day. A card counts against a day's new cards on the day of its first review.
 - **Access: admins only, through one function** (`canStudy(user, courseId)`).
   Classes replace its body with "is in a class using this course". This keeps
   test-only courses away from students even if this ships before classes.
@@ -178,7 +179,7 @@ Plain functions, each with tests, no database or React:
 Server functions, each checking sign-in and `canStudy`:
 
 - **`getToday(courseId, timeZone)`** → course title, streak, due count, new
-  count (10 minus new cards already started today, never below 0, never more
+  count (the student's new cards per day minus new cards already started today, never below 0, never more
   than the cards left), estimate.
 - **`startSession(courseId, timeZone)`** → up to 100 due cards and the new
   cards,

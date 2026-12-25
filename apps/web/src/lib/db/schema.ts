@@ -145,7 +145,7 @@ export const studySettings = sqliteTable(
   (table) => [primaryKey({ columns: [table.userId, table.courseId] })],
 )
 
-// A teacher's class: one course, a join code, and how many new cards a day.
+// A teacher's class: one course and a join code.
 export const classes = sqliteTable('classes', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -159,7 +159,6 @@ export const classes = sqliteTable('classes', {
   joinCode: text('join_code').notNull().unique(),
   // Whether new students can join with the code.
   joining: integer('joining', { mode: 'boolean' }).notNull().default(true),
-  newPerDay: integer('new_per_day').notNull().default(10),
   createdAt: integer('created_at').notNull(),
 })
 

@@ -2,9 +2,6 @@
 // tested without a Worker.
 import { hasRole } from '#/lib/auth/roles'
 
-export const MIN_NEW_PER_DAY = 1
-export const MAX_NEW_PER_DAY = 50
-
 /** The caller's IP, for rate limits. Local dev has no Cloudflare header. */
 export function clientKey(headers: Headers): string {
   return (

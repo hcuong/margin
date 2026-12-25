@@ -3,9 +3,8 @@ import { useState } from 'react'
 import { field, primaryButton } from '#/components/buttons'
 import { formatJoinCode } from '#/lib/classes/codes'
 import type { TeacherClass } from '#/lib/classes/queries'
-import { MAX_NEW_PER_DAY, MIN_NEW_PER_DAY } from '#/lib/classes/rules'
 
-export type NewClass = { name: string; courseId: string; newPerDay: number }
+export type NewClass = { name: string; courseId: string }
 
 type Course = { id: string; title: string; testOnly: boolean }
 
@@ -18,7 +17,6 @@ function CreateClass({
 }) {
   const [name, setName] = useState('')
   const [courseId, setCourseId] = useState(courses.at(0)?.id ?? '')
-  const [perDay, setPerDay] = useState(10)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -33,12 +31,10 @@ function CreateClass({
         event.preventDefault()
         setBusy(true)
         setError(null)
-        onCreate({ name: name.trim(), courseId, newPerDay: perDay }).catch(
-          (e: unknown) => {
-            setError(e instanceof Error ? e.message : 'Something went wrong.')
-            setBusy(false)
-          },
-        )
+        onCreate({ name: name.trim(), courseId }).catch((e: unknown) => {
+          setError(e instanceof Error ? e.message : 'Something went wrong.')
+          setBusy(false)
+        })
       }}
     >
       <h2 className="font-semibold">Create a class</h2>
@@ -67,18 +63,6 @@ function CreateClass({
             </option>
           ))}
         </select>
-      </label>
-      <label className="flex flex-col gap-1 text-[0.95rem]">
-        New cards per day
-        <input
-          type="number"
-          required
-          min={MIN_NEW_PER_DAY}
-          max={MAX_NEW_PER_DAY}
-          value={perDay}
-          onChange={(event) => setPerDay(Number(event.target.value))}
-          className={`${field} w-24`}
-        />
       </label>
       {error && (
         <p role="alert" className="text-flag">

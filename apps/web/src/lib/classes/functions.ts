@@ -24,17 +24,10 @@ import {
   newJoinCode,
   removeStudent,
   setJoining,
-  setNewPerDay,
   teachableCourses,
   userLogin,
 } from './queries'
-import {
-  MAX_NEW_PER_DAY,
-  MIN_NEW_PER_DAY,
-  canPickCourse,
-  clientKey,
-  isOnlyStudent,
-} from './rules'
+import { canPickCourse, clientKey, isOnlyStudent } from './rules'
 
 const viewer = () => getUser(getAuth(), getRequest().headers)
 
@@ -190,14 +183,11 @@ export const teacherHome = createServerFn({ method: 'GET' }).handler(
   },
 )
 
-const newPerDay = z.number().int().min(MIN_NEW_PER_DAY).max(MAX_NEW_PER_DAY)
-
 export const createTeacherClass = createServerFn({ method: 'POST' })
   .validator(
     z.object({
       name: z.string().trim().min(1).max(80),
       courseId: z.string().min(1),
-      newPerDay,
     }),
   )
   .handler(async ({ data }) => {
@@ -211,7 +201,6 @@ export const createTeacherClass = createServerFn({ method: 'POST' })
       teacherId: user.id,
       name: data.name,
       courseId: data.courseId,
-      newPerDay: data.newPerDay,
       now: Date.now(),
     })
   })
@@ -232,20 +221,10 @@ export const teacherClass = createServerFn({ method: 'GET' })
   })
 
 export const updateClass = createServerFn({ method: 'POST' })
-  .validator(
-    classInput.extend({
-      joining: z.boolean().optional(),
-      newPerDay: newPerDay.optional(),
-    }),
-  )
+  .validator(classInput.extend({ joining: z.boolean() }))
   .handler(async ({ data }) => {
     await teacherOf(data.classId)
-    if (data.joining !== undefined) {
-      await setJoining(env.DB, data.classId, data.joining)
-    }
-    if (data.newPerDay !== undefined) {
-      await setNewPerDay(env.DB, data.classId, data.newPerDay)
-    }
+    await setJoining(env.DB, data.classId, data.joining)
   })
 
 export const renewJoinCode = createServerFn({ method: 'POST' })

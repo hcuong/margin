@@ -82,7 +82,8 @@ The card order in the deck is the order students meet new cards.
 - Students join with the code. A student can be in more than one class; their
   progress on a course is theirs, not the class's, so changing class doesn't
   reset it.
-- One class setting: **new cards per day** (default 10).
+- No class settings. **New cards per day** is each student's own choice (default
+  20; changed 2026-12-25, was a class setting).
 
 ### Study session
 
@@ -136,7 +137,7 @@ data.
   sign-in.
 - Data, roughly: `users` (role), `courses`, `cards` (course, position, word,
   meaning, example, translation, ipa, media keys), `classes` (teacher, course,
-  join code, new per day), `class_members`, `card_states` (user, card, FSRS
+  join code), `class_members`, `card_states` (user, card, FSRS
   fields), `reviews` (user, card, time, rating).
 - Days are counted in the student's local time zone, so a streak doesn't break
   at midnight UTC.

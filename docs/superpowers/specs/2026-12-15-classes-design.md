@@ -19,7 +19,7 @@ up with a username if they are new), and opens studying to them.
 
 ## Goals
 
-1. **Teachers create classes**: a name, one course, new cards per day. Each
+1. **Teachers create classes**: a name and one course. Each
    class gets a join code and a join link.
 2. **Students join with the code.** Signed in: one click. Not signed in: sign
    in, or make an account with a name, username and password.
@@ -91,8 +91,8 @@ up with a username if they are new), and opens studying to them.
   once, and signs the student out everywhere. The teacher passes it on.
 - **Removing a student** takes them out of the class only. Their account and
   progress stay (progress belongs to the student and the course).
-- **New cards per day:** a class setting, 1–50, default 10. A student in
-  several classes with the same course gets the highest.
+- **New cards per day** is each student's own choice, not a class setting
+  (changed 2026-12-25; see `2026-12-15-study-loop-design.md`).
 - **Teachers' course list:** every course except test-only ones. A teacher
   who is also an admin sees test-only courses too, marked "test only", so we
   can try classes locally with the 4000-word deck.
@@ -110,16 +110,15 @@ up with a username if they are new), and opens studying to them.
 
 `classes`:
 
-| Column        | Notes                           |
-| ------------- | ------------------------------- |
-| `id`          | random id                       |
-| `name`        | e.g. "10A1 English"             |
-| `teacher_id`  | → `users.id`                    |
-| `course_id`   | → `courses.id`                  |
-| `join_code`   | unique, stored without the dash |
-| `joining`     | boolean, default true           |
-| `new_per_day` | integer, default 10             |
-| `created_at`  | ms                              |
+| Column       | Notes                           |
+| ------------ | ------------------------------- |
+| `id`         | random id                       |
+| `name`       | e.g. "10A1 English"             |
+| `teacher_id` | → `users.id`                    |
+| `course_id`  | → `courses.id`                  |
+| `join_code`  | unique, stored without the dash |
+| `joining`    | boolean, default true           |
+| `created_at` | ms                              |
 
 `class_members`: `class_id` → `classes.id`, `user_id` → `users.id` (delete
 cascades), `joined_at` (ms). Primary key `(class_id, user_id)`; index on
@@ -134,12 +133,10 @@ cascades), `joined_at` (ms). Primary key `(class_id, user_id)`; index on
 - **Classes (`src/lib/classes/`)**: plain functions on a D1 binding, tested
   with `createTestEnv()`: join codes (make, format, read back), create a
   class, list a teacher's classes with student counts, get a class with its
-  students, look up a code, join, remove, set joining, new code, set new per
-  day, and the teacher check (`isTeacherOf(userId, classId)`).
+  students, look up a code, join, remove, set joining, new code,
+  and the teacher check (`isTeacherOf(userId, classId)`).
 - **Study**: `canStudy(db, user, courseId)` becomes async: admins, or members
-  of a class using the course. `NEW_PER_DAY` becomes `newPerDay(db, user,
-courseId)`: the highest setting among the student's classes with that
-  course, else 10.
+  of a class using the course.
 - **Server functions** check roles and ownership themselves, as before. The
   join functions are the only ones callable signed out, and they are rate
   limited.
@@ -188,7 +185,7 @@ to `/`. Joined → `/`, with the class listed.
 browser signs in with the new username and password.
 
 **`/teach`** (teachers): their classes, newest first, with course, student
-count and code; **Create class** (name, course, new cards per day).
+count and code; **Create class** (name, course).
 
 **`/teach/classes/$classId`** (the class's teacher only):
 
@@ -196,7 +193,6 @@ count and code; **Create class** (name, course, new cards per day).
 ← Classes
 10A1 English · 4000 Essential English Words 1
 Join code  ABCD-EFGH   [ Copy link ]   [x] Joining open   [ New code ]
-New cards per day  [ 10 ]  [ Save ]
 
 Students (24)
   Name           Username     Joined
