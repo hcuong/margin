@@ -137,7 +137,8 @@ Never edit an applied migration; add a new one.
   `y` unless `--yes`. Removed cards are hidden, never deleted. Paths are resolved
   from where `pnpm` was run.
 - `/media/<file>` (`src/routes/media.$file.ts`, logic in `src/lib/media/`) serves
-  R2 objects with `Cache-Control: public, max-age=31536000, immutable`.
+  R2 objects to signed-in users only, with
+  `Cache-Control: private, max-age=31536000, immutable`.
 
 ## Notes
 
