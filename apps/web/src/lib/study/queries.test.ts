@@ -12,13 +12,14 @@ import {
   reviews,
   users,
 } from '#/lib/db/schema'
-import { NEW_PER_DAY, canStudy, newPerDay } from './access'
+import { canStudy } from './access'
 import {
   getSessionCards,
   getStudyCourse,
   getToday,
   saveReview,
 } from './queries'
+import { newPerDay, setNewPerDay } from './settings'
 
 const DAY = 24 * 60 * 60 * 1000
 const NOW = Date.parse('2026-12-15T10:00:00Z')
@@ -75,12 +76,13 @@ function answer(cardId: string, grade: 'again' | 'good', now = NOW) {
 }
 
 beforeEach(async () => {
+  reviewCount = 0
   env = await createTestEnv()
   db = env.env.DB
   await drizzle(db)
     .insert(users)
     .values({ id: 'u1', name: 'Ada', email: 'ada@example.com' })
-  await addCourse('c', 15, [2])
+  await addCourse('c', 40, [2])
 })
 afterEach(async () => {
   await env.dispose()
@@ -141,29 +143,44 @@ describe('canStudy', () => {
     await classWith('c', [])
     expect(await canStudy(db, { id: 't1', role: 'teacher' }, 'c')).toBe(false)
   })
-  it('uses the highest new-cards setting among the student’s classes', async () => {
-    expect(await newPerDay(db, 's1', 'c')).toBe(NEW_PER_DAY)
-    const a = await classWith('c', ['s1'])
-    await drizzle(db)
-      .update(classes)
-      .set({ newPerDay: 5 })
-      .where(eq(classes.id, a))
-    expect(await newPerDay(db, 's1', 'c')).toBe(5)
-    const b = await classWith('c', ['s1'])
-    await drizzle(db)
-      .update(classes)
-      .set({ newPerDay: 15 })
-      .where(eq(classes.id, b))
-    expect(await newPerDay(db, 's1', 'c')).toBe(15)
+})
+
+describe('new words a day', () => {
+  const fresh = async (now = NOW) =>
+    (await getToday(db, { ...user, now })).fresh
+
+  it('is 20 until the student chooses', async () => {
+    expect(await newPerDay(db, 'u1', 'c')).toBe(20)
   })
-  it('gives the class setting in today’s new cards', async () => {
-    const a = await classWith('c', ['s1'])
+  it('keeps the student’s latest choice, for that course only', async () => {
+    await addCourse('other', 1)
+    await setNewPerDay(db, 'u1', 'c', 5)
+    await setNewPerDay(db, 'u1', 'c', 30)
+    expect(await newPerDay(db, 'u1', 'c')).toBe(30)
+    expect(await newPerDay(db, 'u1', 'other')).toBe(20)
+  })
+  it('doesn’t change another student’s number', async () => {
     await drizzle(db)
-      .update(classes)
-      .set({ newPerDay: 3 })
-      .where(eq(classes.id, a))
-    const today = await getToday(db, { ...user, userId: 's1', now: NOW })
-    expect(today.fresh).toBe(3)
+      .insert(users)
+      .values({ id: 'u2', name: 'Minh', email: 'minh@students.invalid' })
+    await setNewPerDay(db, 'u1', 'c', 5)
+    expect(await newPerDay(db, 'u2', 'c')).toBe(20)
+  })
+  it('applies today, less the words already started', async () => {
+    for (const id of ['g0', 'g1', 'g3', 'g4', 'g5', 'g6']) {
+      await answer(id, 'good')
+    }
+    expect(await fresh()).toBe(14)
+    await setNewPerDay(db, 'u1', 'c', 30)
+    expect(await fresh()).toBe(24)
+    await setNewPerDay(db, 'u1', 'c', 5)
+    expect(await fresh()).toBe(0)
+    expect(await fresh(NOW + DAY)).toBe(5)
+  })
+  it('sets how many new cards a session gets', async () => {
+    await setNewPerDay(db, 'u1', 'c', 5)
+    const cardsNow = await getSessionCards(db, { ...user, now: NOW })
+    expect(cardsNow.fresh).toHaveLength(5)
   })
 })
 
@@ -181,30 +198,19 @@ describe('getStudyCourse', () => {
 
 describe('a first day', () => {
   it('offers the day’s new cards and nothing due', async () => {
-    expect(NEW_PER_DAY).toBe(10)
     expect(await getToday(db, { ...user, now: NOW })).toEqual({
       day: '2026-12-15',
       streak: 0,
       due: 0,
-      fresh: 10,
-      minutes: 5,
+      fresh: 20,
+      minutes: 10,
     })
   })
   it('gives new cards in deck order, skipping hidden ones', async () => {
     const { due, fresh } = await getSessionCards(db, { ...user, now: NOW })
     expect(due).toEqual([])
-    expect(fresh.map((c) => c.id)).toEqual([
-      'g0',
-      'g1',
-      'g3',
-      'g4',
-      'g5',
-      'g6',
-      'g7',
-      'g8',
-      'g9',
-      'g10',
-    ])
+    expect(fresh).toHaveLength(20)
+    expect(fresh.slice(0, 4).map((c) => c.id)).toEqual(['g0', 'g1', 'g3', 'g4'])
     expect(fresh[0]).toMatchObject({
       word: 'word0',
       meaning: 'meaning 0',
@@ -322,9 +328,9 @@ describe('saveReview', () => {
 describe('later days', () => {
   it('counts new cards against the day they were started', async () => {
     for (const id of ['g0', 'g1', 'g3']) await answer(id, 'again')
-    expect((await getToday(db, { ...user, now: NOW })).fresh).toBe(7)
+    expect((await getToday(db, { ...user, now: NOW })).fresh).toBe(17)
     const tomorrow = await getToday(db, { ...user, now: NOW + DAY })
-    expect(tomorrow.fresh).toBe(10)
+    expect(tomorrow.fresh).toBe(20)
   })
   it('makes answered cards due again and counts the streak', async () => {
     await answer('g0', 'good')

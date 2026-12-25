@@ -94,6 +94,8 @@ Never edit an applied migration; add a new one.
   row per answer, never updated, with the student's local `day`). The server
   keeps the student's grade and what they typed; `reviews.quick_check` says
   whether the card asked for typing.
+- New words a day are the student's own choice per course (`settings.ts`, table
+  `study_settings`), 20 until they change it. A change applies the same day.
 - Card sound goes through `src/components/cards/audio.ts`, so only one thing
   plays at a time. Tests use `fakeAudio()` from `src/lib/testing/audio.ts`.
 - The browser saves answers in the background (`src/components/study/saver.ts`)
@@ -114,10 +116,8 @@ Never edit an applied migration; add a new one.
   limited per IP by the `JOIN_LIMITER` binding (`wrangler.jsonc`, 10 a
   minute).
 - Studying: `canStudy` (`src/lib/study/access.ts`) lets admins study any
-  course and others the courses of their classes; new cards per day is the
-  highest setting among the student's classes with that course (10 without a
-  class). Teachers pick only non-test-only courses unless they are also
-  admins.
+  course and others the courses of their classes. Teachers pick only
+  non-test-only courses unless they are also admins.
 
 ## Courses and media
 

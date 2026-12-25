@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { getUser } from '#/lib/auth/access'
 import { getAuth } from '#/lib/auth/worker'
 import { isTimeZone } from '#/lib/learning/days'
+import { NEW_PER_DAY_CHOICES } from '#/lib/learning/new-words'
 import { canStudy } from './access'
 import {
   getSessionCards,
@@ -14,6 +15,7 @@ import {
   getToday,
   saveReview,
 } from './queries'
+import { setNewPerDay } from './settings'
 
 const where = z.object({
   courseId: z.string().min(1),
@@ -90,4 +92,19 @@ export const studySave = createServerFn({ method: 'POST' })
     })
     if (!saved) throw new Error('That card is not in this course.')
     return saved
+  })
+
+/** Saves how many new words a day the student wants in this course. */
+export const studySetNewPerDay = createServerFn({ method: 'POST' })
+  .validator(
+    z.object({
+      courseId: z.string().min(1),
+      newPerDay: z
+        .number()
+        .refine((count) => NEW_PER_DAY_CHOICES.includes(count)),
+    }),
+  )
+  .handler(async ({ data }) => {
+    const user = await studentOf(data.courseId)
+    await setNewPerDay(env.DB, user.id, data.courseId, data.newPerDay)
   })

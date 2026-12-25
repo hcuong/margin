@@ -129,6 +129,22 @@ export const reviews = sqliteTable(
   ],
 )
 
+// What a student has chosen for a course. No row until they change something,
+// so everyone else follows the default (src/lib/learning/new-words.ts).
+export const studySettings = sqliteTable(
+  'study_settings',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    courseId: text('course_id')
+      .notNull()
+      .references(() => courses.id),
+    newPerDay: integer('new_per_day').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.courseId] })],
+)
+
 // A teacher's class: one course, a join code, and how many new cards a day.
 export const classes = sqliteTable('classes', {
   id: text('id').primaryKey(),

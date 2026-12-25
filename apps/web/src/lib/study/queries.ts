@@ -9,7 +9,7 @@ import type { Grade } from '#/lib/learning/grade'
 import { AGAIN, GOOD, review } from '#/lib/learning/scheduler'
 import type { Rating } from '#/lib/learning/scheduler'
 import { MAX_REVIEWS } from '#/lib/learning/session'
-import { newPerDay } from './access'
+import { newPerDay } from './settings'
 
 /** Longest time counted for one answer. */
 const MAX_DURATION_MS = 5 * 60 * 1000
