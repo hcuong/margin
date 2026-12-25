@@ -23,6 +23,10 @@ const today: Today = {
   fresh: 10,
   minutes: 7,
   newPerDay: 20,
+  studiedDays: ['2026-12-12', '2026-12-13', '2026-12-14'],
+  cardsToday: 0,
+  started: 60,
+  words: 600,
 }
 
 const card = (id: string, word: string): StudyCard => ({

@@ -4,6 +4,7 @@ import {
   addDays,
   isTimeZone,
   localDay,
+  recentWeeks,
   startOfNextDay,
   streak,
 } from './days'
@@ -101,5 +102,44 @@ describe('streak', () => {
       streak(['2026-12-15', '2026-12-14', '2026-12-15'], '2026-12-15'),
     ).toBe(2)
     expect(streak([], '2026-12-15')).toBe(0)
+  })
+})
+
+describe('recentWeeks', () => {
+  // 2026-12-25 is a Friday.
+  const friday = '2026-12-25'
+
+  it('gives 4 weeks from Monday, ending today', () => {
+    const weeks = recentWeeks([], friday)
+    expect(weeks.map((week) => week.length)).toEqual([7, 7, 7, 5])
+    expect(weeks.map((week) => week[0].day)).toEqual([
+      '2026-11-30',
+      '2026-12-07',
+      '2026-12-14',
+      '2026-12-21',
+    ])
+    expect(weeks[3][4]).toEqual({
+      day: friday,
+      studied: false,
+      isToday: true,
+    })
+    expect(weeks.flat().filter((d) => d.isToday)).toHaveLength(1)
+  })
+  it('marks the days studied, leaving out older ones', () => {
+    const days = ['2026-11-29', '2026-11-30', '2026-12-23', friday]
+    const studied = recentWeeks(days, friday)
+      .flat()
+      .filter((d) => d.studied)
+    expect(studied.map((d) => d.day)).toEqual([
+      '2026-11-30',
+      '2026-12-23',
+      friday,
+    ])
+  })
+  it('starts a new week on Monday and fills it by Sunday', () => {
+    const lengths = (today: string) =>
+      recentWeeks([], today).map((week) => week.length)
+    expect(lengths('2026-12-21')).toEqual([7, 7, 7, 1])
+    expect(lengths('2026-12-27')).toEqual([7, 7, 7, 7])
   })
 })

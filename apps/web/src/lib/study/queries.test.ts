@@ -209,6 +209,10 @@ describe('a first day', () => {
       fresh: 20,
       minutes: 10,
       newPerDay: 20,
+      studiedDays: [],
+      cardsToday: 0,
+      started: 0,
+      words: 39,
     })
   })
   it('gives new cards in deck order, skipping hidden ones', async () => {
@@ -388,5 +392,63 @@ describe('later days', () => {
     const { due } = await getSessionCards(db, big)
     expect(due).toHaveLength(100)
     expect(due[0].id).toBe('g119')
+  })
+})
+
+describe('progress', () => {
+  const progress = async (now = NOW) => {
+    const today = await getToday(db, { ...user, now })
+    const { studiedDays, cardsToday, started, words } = today
+    return { studiedDays, cardsToday, started, words }
+  }
+
+  it('lists the days studied, oldest first, with their gaps', async () => {
+    await answer('g0', 'good', NOW + 3 * DAY)
+    await answer('g1', 'good')
+    await answer('g3', 'good')
+    expect((await progress(NOW + 4 * DAY)).studiedDays).toEqual([
+      '2026-12-15',
+      '2026-12-18',
+    ])
+  })
+  it('counts each card answered today once', async () => {
+    await answer('g0', 'again')
+    await answer('g0', 'good')
+    await answer('g1', 'good')
+    expect((await progress()).cardsToday).toBe(2)
+    expect((await progress(NOW + DAY)).cardsToday).toBe(0)
+  })
+  it('counts study before 4 a.m. for the day before', async () => {
+    const night = Date.parse('2026-12-16T03:00:00Z')
+    await answer('g0', 'good', night)
+    expect(await progress(night)).toMatchObject({
+      studiedDays: ['2026-12-15'],
+      cardsToday: 1,
+    })
+    expect((await progress(night + 2 * 60 * 60 * 1000)).cardsToday).toBe(0)
+  })
+  it('leaves hidden cards out of the words', async () => {
+    await answer('g0', 'good')
+    await answer('g1', 'good')
+    expect(await progress()).toMatchObject({ started: 2, words: 39 })
+    await drizzle(db)
+      .update(cards)
+      .set({ hidden: true })
+      .where(and(eq(cards.courseId, 'c'), eq(cards.id, 'g0')))
+    expect(await progress()).toMatchObject({ started: 1, words: 38 })
+  })
+  it('leaves out other students and other courses', async () => {
+    await drizzle(db)
+      .insert(users)
+      .values({ id: 'u2', name: 'Minh', email: 'minh@students.invalid' })
+    await addCourse('other', 3)
+    await answer('g0', 'good')
+    const nothing = { studiedDays: [], cardsToday: 0, started: 0 }
+    expect(
+      await getToday(db, { ...user, userId: 'u2', now: NOW }),
+    ).toMatchObject({ ...nothing, words: 39 })
+    expect(
+      await getToday(db, { ...user, courseId: 'other', now: NOW }),
+    ).toMatchObject({ ...nothing, words: 3 })
   })
 })

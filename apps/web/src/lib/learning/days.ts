@@ -93,3 +93,28 @@ export function streak(days: Iterable<string>, today: string): number {
   }
   return count
 }
+
+export type CalendarDay = { day: string; studied: boolean; isToday: boolean }
+
+/**
+ * The last `count` weeks, oldest first, for the study calendar. Weeks run
+ * Monday to Sunday; the last one ends today, without the days still to come.
+ */
+export function recentWeeks(
+  days: Iterable<string>,
+  today: string,
+  count = 4,
+): CalendarDay[][] {
+  const studied = new Set(days)
+  // getUTCDay() is 0 on Sunday; here Monday is 0.
+  const weekday = (new Date(utcOf(today)).getUTCDay() + 6) % 7
+  const monday = addDays(today, -weekday)
+  return Array.from({ length: count }, (_, week) => {
+    const start = addDays(monday, (week - count + 1) * 7)
+    const length = week === count - 1 ? weekday + 1 : 7
+    return Array.from({ length }, (__, i) => {
+      const day = addDays(start, i)
+      return { day, studied: studied.has(day), isToday: day === today }
+    })
+  })
+}

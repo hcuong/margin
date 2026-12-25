@@ -1,6 +1,6 @@
 // Reads and writes behind the study screen. Plain functions on a D1 binding,
 // so tests run them against a throwaway database.
-import { and, asc, count, eq, isNull, lt } from 'drizzle-orm'
+import { and, asc, count, countDistinct, eq, isNull, lt } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { cardStates, cards, courses, reviews } from '#/lib/db/schema'
 import { localDay, startOfNextDay, streak } from '#/lib/learning/days'
@@ -46,6 +46,13 @@ export type Today = {
   minutes: number
   /** The student's setting; `fresh` is what is left of it. */
   newPerDay: number
+  /** Every day with a saved answer, oldest first. */
+  studiedDays: string[]
+  /** Different cards answered today. */
+  cardsToday: number
+  /** Words answered at least once, out of the course's `words`. */
+  started: number
+  words: number
 }
 
 type Who = { userId: string; courseId: string; now: number; timeZone: string }
@@ -138,36 +145,50 @@ async function freshAllowance(
 export async function getToday(db: D1Database, who: Who): Promise<Today> {
   const orm = drizzle(db)
   const day = localDay(who.now, who.timeZone)
-  const [[{ due }], { perDay, fresh }, days] = await Promise.all([
-    orm
-      .select({ due: count() })
-      .from(cardStates)
-      .innerJoin(
-        cards,
-        and(
-          eq(cards.courseId, cardStates.courseId),
-          eq(cards.id, cardStates.cardId),
-        ),
-      )
-      .where(dueFilter(who)),
-    freshAllowance(db, who),
-    orm
-      .selectDistinct({ day: reviews.day })
-      .from(reviews)
-      .where(
-        and(eq(reviews.userId, who.userId), eq(reviews.courseId, who.courseId)),
-      ),
-  ])
+  const [[{ due }], { perDay, fresh }, days, [{ started, words }]] =
+    await Promise.all([
+      orm
+        .select({ due: count() })
+        .from(cardStates)
+        .innerJoin(
+          cards,
+          and(
+            eq(cards.courseId, cardStates.courseId),
+            eq(cards.id, cardStates.cardId),
+          ),
+        )
+        .where(dueFilter(who)),
+      freshAllowance(db, who),
+      orm
+        .select({ day: reviews.day, cards: countDistinct(reviews.cardId) })
+        .from(reviews)
+        .where(
+          and(
+            eq(reviews.userId, who.userId),
+            eq(reviews.courseId, who.courseId),
+          ),
+        )
+        .groupBy(reviews.day)
+        .orderBy(asc(reviews.day)),
+      // Hidden cards count in neither number.
+      orm
+        .select({ started: count(cardStates.cardId), words: count() })
+        .from(cards)
+        .leftJoin(cardStates, stateOfCard(who.userId))
+        .where(and(eq(cards.courseId, who.courseId), eq(cards.hidden, false))),
+    ])
+  const studiedDays = days.map((row) => row.day)
   return {
     day,
-    streak: streak(
-      days.map((row) => row.day),
-      day,
-    ),
+    streak: streak(studiedDays, day),
     due,
     fresh,
     minutes: estimateMinutes(Math.min(due, MAX_REVIEWS), fresh),
     newPerDay: perDay,
+    studiedDays,
+    cardsToday: days.find((row) => row.day === day)?.cards ?? 0,
+    started,
+    words,
   }
 }
 
