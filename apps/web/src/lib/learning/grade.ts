@@ -19,39 +19,64 @@ export function normalizeAnswer(text: string): string {
     .trim()
 }
 
-const VOWEL = /[aeiou]/
-const CONSONANT = /[b-df-hj-np-tv-z]/
+const words = (list: string) => new Set(list.split(' '))
+
+/** Longer verbs stressed at the end double the last letter: preferred. */
+const DOUBLES = words(
+  'admit commit permit submit omit emit transmit prefer refer confer infer ' +
+    'transfer defer occur incur recur concur begin forget regret upset forbid ' +
+    'equip deter abhor',
+)
+/** Both spellings are in use: benefited, benefitted. */
+const EITHER = words('benefit focus worship kidnap program')
+/** Here "ch" sounds like k, so the plural is a plain -s. */
+const HARD_CH = words('stomach monarch epoch tech')
+
+/** How -ed and -ing attach to a word ending in one vowel + one consonant. */
+function doubling(w: string): 'yes' | 'no' | 'either' {
+  if (!/([^aeiou]|^|qu)[aeiou][b-df-hj-np-tvz]$/.test(w)) return 'no'
+  const syllables = w.replace('qu', 'q').match(/[aeiouy]+/g)?.length ?? 0
+  if (syllables === 1 || DOUBLES.has(w)) return 'yes'
+  // British travelled, American traveled.
+  return w.endsWith('l') || EITHER.has(w) ? 'either' : 'no'
+}
 
 /**
- * The regular forms of an English word: -s/-es, -ed/-d, -ing, y → -ies/-ied,
- * a dropped final e, a doubled final consonant. One-word entries only.
+ * The regular forms of an English word (-s, -ed, -ing), spelled correctly:
+ * "stopped" but not "stoped". One-word entries only.
  */
 export function englishForms(word: string): string[] {
   const w = normalizeAnswer(word)
   if (!/^[a-z]{2,}$/.test(w)) return []
-  const forms = new Set([`${w}s`, `${w}ed`, `${w}ing`])
-  const last = w.at(-1) ?? ''
-  const before = w.at(-2) ?? ''
-  if (/(s|x|z|ch|sh|o)$/.test(w)) forms.add(`${w}es`)
-  if (last === 'e') {
-    forms.add(`${w}d`)
-    forms.add(`${w.slice(0, -1)}ing`)
+  const cut = w.slice(0, -1)
+  // reply → replies, replied, replying
+  if (/[^aeiou]y$/.test(w)) return [`${cut}ies`, `${cut}ied`, `${w}ing`]
+  if (w.endsWith('e')) {
+    // lie → lying; agree → agreeing; arrive → arriving
+    const ing = w.endsWith('ie')
+      ? `${w.slice(0, -2)}ying`
+      : /[eoy]e$/.test(w) || w === 'be'
+        ? `${w}ing`
+        : `${cut}ing`
+    return [`${w}s`, `${w}d`, ing]
   }
-  if (last === 'y' && CONSONANT.test(before)) {
-    forms.add(`${w.slice(0, -1)}ies`)
-    forms.add(`${w.slice(0, -1)}ied`)
+  // panic → panicked
+  if (/[aeiou]c$/.test(w)) return [`${w}s`, `${w}ked`, `${w}king`]
+
+  const double = doubling(w)
+  const doubled = w + w.slice(-1)
+  const stems =
+    double === 'yes' ? [doubled] : double === 'no' ? [w] : [w, doubled]
+  const forms = stems.flatMap((stem) => [`${stem}ed`, `${stem}ing`])
+  if (/(s|x|z|ch|sh)$/.test(w) && !HARD_CH.has(w)) {
+    // quiz → quizzes
+    forms.push(w.endsWith('z') && double === 'yes' ? `${doubled}es` : `${w}es`)
+  } else {
+    forms.push(`${w}s`)
+    // Heroes but photos: the spelling doesn't say which.
+    if (w.endsWith('o')) forms.push(`${w}es`)
   }
-  const third = w.at(-3) ?? ''
-  if (
-    CONSONANT.test(last) &&
-    !'wxy'.includes(last) &&
-    VOWEL.test(before) &&
-    !VOWEL.test(third)
-  ) {
-    forms.add(`${w}${last}ed`)
-    forms.add(`${w}${last}ing`)
-  }
-  return [...forms]
+  return forms
 }
 
 /**

@@ -55,6 +55,42 @@ describe('englishForms', () => {
     )
     expect(englishForms('show')).not.toContain('showwed')
   })
+  it.each([
+    ['agree', 'agreeing'],
+    ['lie', 'lying'],
+    ['be', 'being'],
+    ['quit', 'quitting'],
+    ['quiz', 'quizzes'],
+    ['panic', 'panicked'],
+    ['prefer', 'preferred'],
+    ['occur', 'occurring'],
+    ['hero', 'heroes'],
+    ['photo', 'photos'],
+    ['stomach', 'stomachs'],
+    ['travel', 'travelled'],
+    ['travel', 'traveled'],
+    ['visit', 'visited'],
+    ['offer', 'offering'],
+  ])('%s has the form %s', (word, form) => {
+    expect(englishForms(word)).toContain(form)
+  })
+  it.each([
+    ['arrive', 'arriveed'],
+    ['arrive', 'arriveing'],
+    ['agree', 'agreing'],
+    ['lie', 'lieing'],
+    ['reply', 'replyed'],
+    ['reply', 'replys'],
+    ['stop', 'stoped'],
+    ['stop', 'stoping'],
+    ['watch', 'watchs'],
+    ['panic', 'paniced'],
+    ['prefer', 'prefered'],
+    ['visit', 'visitted'],
+    ['offer', 'offerred'],
+  ])('%s does not have the misspelling %s', (word, form) => {
+    expect(englishForms(word)).not.toContain(form)
+  })
   it('has no forms for phrases', () => {
     expect(englishForms('give up')).toEqual([])
   })
