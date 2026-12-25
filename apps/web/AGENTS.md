@@ -96,6 +96,9 @@ Never edit an applied migration; add a new one.
   whether the card asked for typing.
 - New words a day are the student's own choice per course (`settings.ts`, table
   `study_settings`), 20 until they change it. A change applies the same day.
+- Today (`TodayPanel.tsx`) is a simple course card with Start, and a stats box
+  (`StudyStats.tsx`): streak, due, new and a 4-week calendar. No study time yet:
+  `reviews.duration_ms` stops when the answer is shown, so it is too low.
 - Card sound goes through `src/components/cards/audio.ts`, so only one thing
   plays at a time. Tests use `fakeAudio()` from `src/lib/testing/audio.ts`.
 - The browser saves answers in the background (`src/components/study/saver.ts`)

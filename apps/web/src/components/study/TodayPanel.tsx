@@ -3,7 +3,9 @@ import type { StudyCourse, Today } from '#/lib/study/queries'
 import { MAX_REVIEWS } from '#/lib/learning/session'
 import { NEW_PER_DAY_CHOICES } from '#/lib/learning/new-words'
 import { field, primaryButton } from '#/components/buttons'
+import { StudyStats } from './StudyStats'
 
+/** The course and Start; beside it (below on a phone) stats and the setting. */
 export function TodayPanel({
   course,
   today,
@@ -21,59 +23,75 @@ export function TodayPanel({
   const perDay = useNewPerDay(today.newPerDay, onNewPerDay)
   const nothing = today.due === 0 && today.fresh === 0
   return (
-    <section className="flex flex-col items-start gap-3">
-      <h1 className="font-book text-2xl font-semibold">{course.title}</h1>
-      {today.streak > 0 && (
-        <p>
-          <span aria-hidden>🔥 </span>
-          {today.streak}-day streak
-        </p>
-      )}
-      {nothing ? (
-        <p className="text-ink-soft">All done for today. Come back tomorrow.</p>
-      ) : (
-        <>
+    <div className="grid gap-5 sm:grid-cols-[5fr_6fr]">
+      <section className="flex flex-col items-center justify-center gap-4 rounded-lg border border-rule bg-sheet p-5 text-center">
+        <h1 className="font-book text-2xl font-semibold text-balance">
+          {course.title}
+        </h1>
+        <div className="flex flex-col gap-2 self-stretch">
           <p className="text-ink-soft">
-            {today.due} due · {today.fresh} new · about {today.minutes} min
+            {today.started} of {today.words} words started
           </p>
-          {today.due > MAX_REVIEWS && (
-            <p className="text-[0.9rem] text-ink-soft">
-              Sessions take {MAX_REVIEWS} reviews at a time.
-            </p>
-          )}
-          <button
-            type="button"
-            // Not after a choice: the student is still at the picker.
-            autoFocus={!perDay.changed}
-            disabled={starting || perDay.saving}
-            onClick={onStart}
-            className={`${primaryButton} mt-2`}
+          <div aria-hidden className="h-1.5 rounded-full bg-rule">
+            <div
+              className="h-full rounded-full bg-ink"
+              style={{
+                width: `${(100 * today.started) / Math.max(1, today.words)}%`,
+              }}
+            />
+          </div>
+        </div>
+        {nothing ? (
+          <p className="text-balance">
+            All done for today. Come back tomorrow.
+          </p>
+        ) : (
+          <>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                // Not after a choice: the student is still at the picker.
+                autoFocus={!perDay.changed}
+                disabled={starting || perDay.saving}
+                onClick={onStart}
+                className={primaryButton}
+              >
+                Start
+              </button>
+              <span className="text-ink-soft">about {today.minutes} min</span>
+            </div>
+            {today.due > MAX_REVIEWS && (
+              <p className="text-[0.9rem] text-ink-soft">
+                Sessions take {MAX_REVIEWS} reviews at a time.
+              </p>
+            )}
+          </>
+        )}
+      </section>
+      <StudyStats today={today} />
+      <div className="flex flex-col items-center gap-3 sm:col-span-2">
+        <label className="flex items-center gap-3 text-ink-soft">
+          New words a day
+          <select
+            value={perDay.value}
+            disabled={starting}
+            onChange={(event) => void perDay.choose(Number(event.target.value))}
+            className={`${field} text-ink`}
           >
-            Start
-          </button>
-        </>
-      )}
-      <label className="mt-6 flex items-center gap-3 text-ink-soft">
-        New words a day
-        <select
-          value={perDay.value}
-          disabled={starting}
-          onChange={(event) => void perDay.choose(Number(event.target.value))}
-          className={`${field} text-ink`}
-        >
-          {NEW_PER_DAY_CHOICES.map((count) => (
-            <option key={count} value={count}>
-              {count}
-            </option>
-          ))}
-        </select>
-      </label>
-      {perDay.failed && (
-        <p role="alert" className="text-flag">
-          Couldn't save. Try again.
-        </p>
-      )}
-    </section>
+            {NEW_PER_DAY_CHOICES.map((count) => (
+              <option key={count} value={count}>
+                {count}
+              </option>
+            ))}
+          </select>
+        </label>
+        {perDay.failed && (
+          <p role="alert" className="text-flag">
+            Couldn't save. Try again.
+          </p>
+        )}
+      </div>
+    </div>
   )
 }
 

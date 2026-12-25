@@ -52,7 +52,7 @@ const cards = new Map([
 const saved = async () => undefined
 
 describe('TodayPanel', () => {
-  it('shows the streak, counts and Start', () => {
+  it('shows the course, its progress and Start', () => {
     const onStart = vi.fn()
     render(
       <TodayPanel
@@ -63,8 +63,12 @@ describe('TodayPanel', () => {
         onNewPerDay={saved}
       />,
     )
-    expect(screen.getByText('3-day streak')).toBeTruthy()
-    expect(screen.getByText('12 due · 10 new · about 7 min')).toBeTruthy()
+    expect(
+      screen.getByRole('heading', { name: '4000 Essential English Words' }),
+    ).toBeTruthy()
+    expect(screen.getByText('60 of 600 words started')).toBeTruthy()
+    expect(screen.getByText('about 7 min')).toBeTruthy()
+    expect(screen.getByRole('region', { name: 'Stats' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Start' }))
     expect(onStart).toHaveBeenCalled()
   })
@@ -80,6 +84,7 @@ describe('TodayPanel', () => {
     )
     expect(screen.getByText(/All done for today/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull()
+    expect(screen.queryByText(/about/)).toBeNull()
     expect(screen.queryByText(/streak/)).toBeNull()
   })
   it('explains the 100-review sessions', () => {
