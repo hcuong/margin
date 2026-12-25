@@ -2,6 +2,9 @@
 
 Status: for approval · 2026-12-15 · local only
 
+> Partly replaced by `2026-12-25-simple-card-design.md`: the open view, required
+> typing, grading every answer automatically, and the summary.
+
 Part of `2026-12-14-classroom-cards-design.md` (study session, scheduler,
 student screens). Follows `2026-12-15-admin-sign-in-design.md`, which added
 sign-in and the card views. This spec adds the study loop itself: a signed-in

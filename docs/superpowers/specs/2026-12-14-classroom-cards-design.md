@@ -86,6 +86,9 @@ The card order in the deck is the order students meet new cards.
 
 ### Study session
 
+> How a card is studied and graded is replaced by
+> `2026-12-25-simple-card-design.md`.
+
 Each day: due reviews first, then up to N new cards.
 
 - **New card, first time:** shown open (word, ▶ audio, meaning, example,
