@@ -97,10 +97,16 @@ describe('missingTables', () => {
 })
 
 describe('withRemoteBindings', () => {
-  it('marks the D1 and R2 bindings remote and keeps everything else', () => {
+  it('marks the D1 and R2 bindings remote, without the local database’s ID', () => {
     const config = {
       name: 'margin-web',
-      d1_databases: [{ binding: 'DB', database_name: 'margin' }],
+      d1_databases: [
+        {
+          binding: 'DB',
+          database_name: 'margin',
+          preview_database_id: 'local',
+        },
+      ],
       r2_buckets: [{ binding: 'MEDIA', bucket_name: 'margin-media' }],
     }
     expect(withRemoteBindings(config)).toEqual({

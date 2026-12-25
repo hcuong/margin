@@ -55,7 +55,12 @@ type RemoteTarget = { d1_databases?: object[]; r2_buckets?: object[] }
 /** A copy of the wrangler config with the D1 and R2 bindings set to `remote`. */
 export function withRemoteBindings<T extends RemoteTarget>(config: T): T {
   const mark = (list?: object[]) =>
-    list?.map((binding) => ({ ...binding, remote: true }))
+    list?.map((binding) => {
+      const marked: Record<string, unknown> = { ...binding, remote: true }
+      // Names the local database; remote must use the real `database_id`.
+      delete marked.preview_database_id
+      return marked
+    })
   return {
     ...config,
     ...(config.d1_databases && { d1_databases: mark(config.d1_databases) }),

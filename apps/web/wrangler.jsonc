@@ -8,8 +8,9 @@
     {
       "binding": "DB",
       "database_name": "margin",
-      // Placeholder until the real database is created (course-import Task 9).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "709ba8f0-5246-4d8a-b434-f90eba82920f",
+      // Names the local copy only, so local data doesn't depend on the real ID.
+      "preview_database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations",
     },
   ],

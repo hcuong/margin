@@ -25,11 +25,12 @@ after changing bindings or secrets run `pnpm cf-typegen` and commit the result.
 Never run Prettier on it by path: wrangler keeps the file's runtime-types part
 as it is, so a reformat sticks and shows up as a 30,000-line diff.
 
-While the real D1 database does not exist yet, `database_id` in
-`wrangler.jsonc` is a placeholder; local dev and tests don't need the real one. Local D1 state is keyed by `database_id`,
-so after you replace the placeholder with the real ID, `pnpm dev` and local
-imports see a new, empty local database: re-run `pnpm db:migrate` and re-import
-local courses (`pnpm course:import pipeline/out/<id>`).
+The live app is https://margin-web.cuongk53ca.workers.dev. In `wrangler.jsonc`,
+`database_id` is the real database and `preview_database_id` only names the
+local copy: changing it makes `pnpm dev` start with an empty local database.
+`wrangler deploy` prints the local ID for `env.DB`; the live app uses the real
+one. Before deploying a change with a new migration, run
+`pnpm db:migrate:remote`.
 
 ## Database and migrations
 
@@ -64,7 +65,7 @@ Never edit an applied migration; add a new one.
   routes. We make accounts through the admin API, so `createUser`
   (`users.ts`) checks usernames itself (`usernames.ts`).
 - Secrets: `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.dev.vars`
-  (gitignored; copy `.dev.vars.example`). On Cloudflare they will be Worker
+  (gitignored; copy `.dev.vars.example`). On Cloudflare they are Worker
   secrets.
 - `/admin` (`src/routes/admin.tsx`) sends signed-out visitors to
   `/login?redirect=…` and non-admins to `/no-access`. That guard only decides
