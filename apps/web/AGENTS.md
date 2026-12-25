@@ -25,7 +25,8 @@ after changing bindings or secrets run `pnpm cf-typegen` and commit the result.
 Never run Prettier on it by path: wrangler keeps the file's runtime-types part
 as it is, so a reformat sticks and shows up as a 30,000-line diff.
 
-The live app is https://margin-web.cuongk53ca.workers.dev. In `wrangler.jsonc`,
+The live app is https://learn.naschool.net (`routes` in `wrangler.jsonc`; the
+secret `BETTER_AUTH_URL` must match it, or sign-in fails). In `wrangler.jsonc`,
 `database_id` is the real database and `preview_database_id` only names the
 local copy: changing it makes `pnpm dev` start with an empty local database.
 `wrangler deploy` prints the local ID for `env.DB`; the live app uses the real

@@ -4,6 +4,10 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry",
+  // The only address: sign-in accepts just the one in BETTER_AUTH_URL.
+  "routes": [{ "pattern": "learn.naschool.net", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "d1_databases": [
     {
       "binding": "DB",
