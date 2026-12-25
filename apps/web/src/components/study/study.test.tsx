@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { startSession } from '#/lib/learning/session'
 import { fakeAudio } from '#/lib/testing/audio'
 import type { StudyCard, StudyCourse, Today } from '#/lib/study/queries'
@@ -22,6 +22,7 @@ const today: Today = {
   due: 12,
   fresh: 10,
   minutes: 7,
+  newPerDay: 20,
 }
 
 const card = (id: string, word: string): StudyCard => ({
@@ -44,6 +45,8 @@ const cards = new Map([
   ['b', card('b', 'decide')],
 ])
 
+const saved = async () => undefined
+
 describe('TodayPanel', () => {
   it('shows the streak, counts and Start', () => {
     const onStart = vi.fn()
@@ -53,6 +56,7 @@ describe('TodayPanel', () => {
         today={today}
         starting={false}
         onStart={onStart}
+        onNewPerDay={saved}
       />,
     )
     expect(screen.getByText('3-day streak')).toBeTruthy()
@@ -67,6 +71,7 @@ describe('TodayPanel', () => {
         today={{ ...today, streak: 0, due: 0, fresh: 0, minutes: 0 }}
         starting={false}
         onStart={() => undefined}
+        onNewPerDay={saved}
       />,
     )
     expect(screen.getByText(/All done for today/)).toBeTruthy()
@@ -80,11 +85,104 @@ describe('TodayPanel', () => {
         today={{ ...today, due: 240 }}
         starting={false}
         onStart={() => undefined}
+        onNewPerDay={saved}
       />,
     )
     expect(
       screen.getByText('Sessions take 100 reviews at a time.'),
     ).toBeTruthy()
+  })
+})
+
+describe('new words a day', () => {
+  const picker = () =>
+    screen.getByRole('combobox', {
+      name: 'New words a day',
+    }) as unknown as HTMLSelectElement
+  const start = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Start' })
+  const choose = (count: number) =>
+    fireEvent.change(picker(), { target: { value: String(count) } })
+  function panel(
+    onNewPerDay: (count: number) => Promise<void>,
+    now: Today = today,
+  ) {
+    return (
+      <TodayPanel
+        course={course}
+        today={now}
+        starting={false}
+        onStart={() => undefined}
+        onNewPerDay={onNewPerDay}
+      />
+    )
+  }
+
+  it('shows the student’s number and the choices', () => {
+    render(panel(saved))
+    expect(picker().value).toBe('20')
+    expect([...picker().options].map((o) => o.text)).toEqual([
+      '5',
+      '10',
+      '15',
+      '20',
+      '30',
+      '50',
+    ])
+  })
+  it('saves a choice at once, and holds Start until it is saved', async () => {
+    let finish = () => {}
+    const save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    const { rerender } = render(panel(save))
+    choose(30)
+    expect(picker().value).toBe('30')
+    expect(start().disabled).toBe(true)
+    await waitFor(() => expect(save).toHaveBeenCalledWith(30))
+    rerender(panel(save, { ...today, newPerDay: 30, fresh: 20 }))
+    finish()
+    await waitFor(() => expect(start().disabled).toBe(false))
+    expect(picker().value).toBe('30')
+  })
+  it('goes back to the old number when saving fails', async () => {
+    render(panel(() => Promise.reject(new Error('offline'))))
+    choose(30)
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "Couldn't save. Try again.",
+    )
+    expect(picker().value).toBe('20')
+    expect(start().disabled).toBe(false)
+  })
+  it('saves quick changes in order, ending on the last', async () => {
+    const finish: (() => void)[] = []
+    const save = vi.fn(
+      (_count: number) =>
+        new Promise<void>((resolve) => void finish.push(resolve)),
+    )
+    render(panel(save))
+    choose(15)
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+    choose(10)
+    choose(5)
+    finish[0]()
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2))
+    expect(save.mock.calls).toEqual([[15], [5]])
+    expect(picker().value).toBe('5')
+    await act(async () => finish[1]())
+  })
+  it('keeps the focus when a higher number brings Start back', async () => {
+    const done = { ...today, due: 0, fresh: 0, minutes: 0 }
+    const { rerender } = render(panel(saved, done))
+    picker().focus()
+    choose(30)
+    await act(async () => undefined)
+    rerender(panel(saved, { ...today, newPerDay: 30 }))
+    expect(start()).toBeTruthy()
+    expect(document.activeElement).toBe(picker())
+  })
+  it('stays when the student is done for today', () => {
+    render(panel(saved, { ...today, due: 0, fresh: 0, minutes: 0 }))
+    expect(screen.getByText(/All done for today/)).toBeTruthy()
+    expect(picker().value).toBe('20')
   })
 })
 
@@ -360,6 +458,7 @@ describe('StudyPage', () => {
           save={save}
           makeId={() => `id${++n}`}
           random={never}
+          onNewPerDay={saved}
           onFinished={onFinished}
         />
       </StrictMode>,
@@ -388,6 +487,7 @@ describe('StudyPage', () => {
         today={today}
         loadCards={() => Promise.reject(new Error('offline'))}
         save={async () => undefined}
+        onNewPerDay={saved}
         onFinished={() => undefined}
       />,
     )

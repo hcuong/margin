@@ -177,6 +177,10 @@ describe('new words a day', () => {
     expect(await fresh()).toBe(0)
     expect(await fresh(NOW + DAY)).toBe(5)
   })
+  it('is part of today', async () => {
+    await setNewPerDay(db, 'u1', 'c', 30)
+    expect((await getToday(db, { ...user, now: NOW })).newPerDay).toBe(30)
+  })
   it('sets how many new cards a session gets', async () => {
     await setNewPerDay(db, 'u1', 'c', 5)
     const cardsNow = await getSessionCards(db, { ...user, now: NOW })
@@ -204,6 +208,7 @@ describe('a first day', () => {
       due: 0,
       fresh: 20,
       minutes: 10,
+      newPerDay: 20,
     })
   })
   it('gives new cards in deck order, skipping hidden ones', async () => {

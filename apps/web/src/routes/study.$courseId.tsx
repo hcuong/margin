@@ -8,7 +8,12 @@ import { AppLayout, whoIs } from '#/components/AppLayout'
 import { StudyPage } from '#/components/study/StudyPage'
 import { useSignOut } from '#/components/useSignOut'
 import { getViewer } from '#/lib/auth/functions'
-import { studyCards, studySave, studyToday } from '#/lib/study/functions'
+import {
+  studyCards,
+  studySave,
+  studySetNewPerDay,
+  studyToday,
+} from '#/lib/study/functions'
 
 const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
@@ -50,6 +55,10 @@ function StudyRoute() {
         today={today}
         loadCards={() => studyCards({ data: where })}
         save={(review) => studySave({ data: { ...where, ...review } })}
+        onNewPerDay={async (newPerDay) => {
+          await studySetNewPerDay({ data: { courseId: course.id, newPerDay } })
+          await router.invalidate()
+        }}
         onFinished={() => void router.invalidate()}
       />
     </AppLayout>

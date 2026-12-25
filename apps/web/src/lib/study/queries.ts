@@ -44,6 +44,8 @@ export type Today = {
   due: number
   fresh: number
   minutes: number
+  /** The student's setting; `fresh` is what is left of it. */
+  newPerDay: number
 }
 
 type Who = { userId: string; courseId: string; now: number; timeZone: string }
@@ -106,8 +108,11 @@ function unseenFilter({ courseId }: Who) {
   )
 }
 
-/** How many new cards are left for today. */
-async function freshAllowance(db: D1Database, who: Who): Promise<number> {
+/** The student's new words a day, and how many are left for today. */
+async function freshAllowance(
+  db: D1Database,
+  who: Who,
+): Promise<{ perDay: number; fresh: number }> {
   const orm = drizzle(db)
   const [perDay, [{ started }], [{ unseen }]] = await Promise.all([
     newPerDay(db, who.userId, who.courseId),
@@ -127,13 +132,13 @@ async function freshAllowance(db: D1Database, who: Who): Promise<number> {
       .leftJoin(cardStates, stateOfCard(who.userId))
       .where(unseenFilter(who)),
   ])
-  return Math.min(Math.max(0, perDay - started), unseen)
+  return { perDay, fresh: Math.min(Math.max(0, perDay - started), unseen) }
 }
 
 export async function getToday(db: D1Database, who: Who): Promise<Today> {
   const orm = drizzle(db)
   const day = localDay(who.now, who.timeZone)
-  const [[{ due }], fresh, days] = await Promise.all([
+  const [[{ due }], { perDay, fresh }, days] = await Promise.all([
     orm
       .select({ due: count() })
       .from(cardStates)
@@ -162,6 +167,7 @@ export async function getToday(db: D1Database, who: Who): Promise<Today> {
     due,
     fresh,
     minutes: estimateMinutes(Math.min(due, MAX_REVIEWS), fresh),
+    newPerDay: perDay,
   }
 }
 
@@ -171,7 +177,7 @@ export async function getSessionCards(
   who: Who,
 ): Promise<{ due: StudyCard[]; fresh: StudyCard[] }> {
   const orm = drizzle(db)
-  const [due, allowance] = await Promise.all([
+  const [due, { fresh: allowance }] = await Promise.all([
     orm
       .select(cardColumns)
       .from(cardStates)

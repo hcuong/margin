@@ -22,6 +22,7 @@ export function StudyPage({
   save,
   makeId = () => crypto.randomUUID(),
   random = Math.random,
+  onNewPerDay,
   onFinished,
 }: {
   course: StudyCourse
@@ -31,6 +32,8 @@ export function StudyPage({
   makeId?: () => string
   /** Picks the quick checks. */
   random?: () => number
+  /** Saves new words a day and reloads today's counts. */
+  onNewPerDay: (count: number) => Promise<void>
   /** Back to Today: reload today's counts. */
   onFinished: () => void
 }) {
@@ -76,6 +79,7 @@ export function StudyPage({
           today={today}
           starting={phase.name === 'starting'}
           onStart={() => void start()}
+          onNewPerDay={onNewPerDay}
         />
         {error && (
           <p role="alert" className="mt-3 text-flag">
