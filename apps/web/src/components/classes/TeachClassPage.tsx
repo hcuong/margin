@@ -1,121 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { smallButton } from '#/components/buttons'
-import { formatDay } from '#/components/admin/format'
 import { formatJoinCode } from '#/lib/classes/codes'
-import type { ClassDetail, Student } from '#/lib/classes/queries'
-
-type RowState =
-  | { kind: 'idle' }
-  | { kind: 'confirm-reset' | 'confirm-remove' }
-  | { kind: 'password'; password: string }
-  | { kind: 'error'; message: string }
-
-function StudentRow({
-  student,
-  onReset,
-  onRemove,
-}: {
-  student: Student
-  onReset: () => Promise<string>
-  onRemove: () => Promise<void>
-}) {
-  const [state, setState] = useState<RowState>({ kind: 'idle' })
-  const [busy, setBusy] = useState(false)
-
-  const run = (action: () => Promise<void>) => {
-    setBusy(true)
-    action()
-      .catch((e: unknown) =>
-        setState({
-          kind: 'error',
-          message: e instanceof Error ? e.message : 'Something went wrong.',
-        }),
-      )
-      .finally(() => setBusy(false))
-  }
-
-  return (
-    <tr className="border-b border-rule last:border-0 align-top">
-      <td className="py-2 pr-4">{student.name}</td>
-      <td className="py-2 pr-4 font-mono text-[0.9rem]">
-        {student.username ?? '—'}
-      </td>
-      <td className="py-2 pr-4 text-ink-soft">{formatDay(student.joinedAt)}</td>
-      <td className="py-2">
-        {state.kind === 'idle' && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={smallButton}
-              onClick={() => setState({ kind: 'confirm-reset' })}
-            >
-              Reset password
-            </button>
-            <button
-              type="button"
-              className={smallButton}
-              onClick={() => setState({ kind: 'confirm-remove' })}
-            >
-              Remove
-            </button>
-          </div>
-        )}
-        {(state.kind === 'confirm-reset' ||
-          state.kind === 'confirm-remove') && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span>
-              {state.kind === 'confirm-reset'
-                ? `Reset ${student.name}'s password?`
-                : `Remove ${student.name} from this class?`}
-            </span>
-            <button
-              type="button"
-              disabled={busy}
-              className={smallButton}
-              onClick={() =>
-                run(async () => {
-                  if (state.kind === 'confirm-reset') {
-                    setState({ kind: 'password', password: await onReset() })
-                  } else {
-                    await onRemove()
-                  }
-                })
-              }
-            >
-              {state.kind === 'confirm-reset' ? 'Reset' : 'Remove'}
-            </button>
-            <button
-              type="button"
-              className={smallButton}
-              onClick={() => setState({ kind: 'idle' })}
-            >
-              Cancel
-            </button>
-          </div>
-        )}
-        {state.kind === 'password' && (
-          <div role="status">
-            New password:{' '}
-            <span className="font-mono font-semibold">{state.password}</span>
-            <p className="text-[0.85rem] text-ink-soft">
-              Give this to {student.name}. You can't see it again here.
-            </p>
-          </div>
-        )}
-        {state.kind === 'error' && (
-          <p role="alert" className="text-flag">
-            {state.message}
-          </p>
-        )}
-      </td>
-    </tr>
-  )
-}
+import type { StudentProgress } from '#/lib/classes/progress'
+import type { ClassDetail } from '#/lib/classes/queries'
+import { ClassStudents } from './ClassStudents'
 
 export function TeachClassPage({
   info,
   students,
+  today,
   joinPath,
   onJoining,
   onNewCode,
@@ -125,7 +19,9 @@ export function TeachClassPage({
     navigator.clipboard.writeText(new URL(path, window.location.origin).href),
 }: {
   info: ClassDetail
-  students: Student[]
+  students: StudentProgress[]
+  /** The teacher's day (YYYY-MM-DD). */
+  today: string
   /** The join link's path, e.g. /join/ABCD-EFGH. */
   joinPath: string
   onJoining: (open: boolean) => Promise<void>
@@ -149,6 +45,17 @@ export function TeachClassPage({
         <h1 className="mt-2 font-book text-2xl font-semibold">{info.name}</h1>
         <p className="text-ink-soft">{info.courseTitle}</p>
       </div>
+
+      {students.length === 0 ? (
+        <p>No one has joined yet. Share the code or the link.</p>
+      ) : (
+        <ClassStudents
+          students={students}
+          today={today}
+          onReset={onReset}
+          onRemove={onRemove}
+        />
+      )}
 
       <section className="flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-sheet p-4">
         <span className="text-ink-soft">Join code</span>
@@ -178,38 +85,6 @@ export function TeachClassPage({
         >
           New code
         </button>
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Students ({students.length})</h2>
-        {students.length === 0 ? (
-          <p className="text-ink-soft">
-            No one has joined yet. Share the code or the link.
-          </p>
-        ) : (
-          <table className="w-full border-collapse text-left">
-            <thead className="border-b border-rule text-[0.85rem] text-ink-soft">
-              <tr>
-                <th className="py-2 pr-4 font-normal">Name</th>
-                <th className="py-2 pr-4 font-normal">Username</th>
-                <th className="py-2 pr-4 font-normal">Joined</th>
-                <th className="py-2 font-normal">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((student) => (
-                <StudentRow
-                  key={student.userId}
-                  student={student}
-                  onReset={() => onReset(student.userId)}
-                  onRemove={() => onRemove(student.userId)}
-                />
-              ))}
-            </tbody>
-          </table>
-        )}
       </section>
     </div>
   )

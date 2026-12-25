@@ -115,6 +115,10 @@ Never edit an applied migration; add a new one.
 - Pages: `/` (signed out: Sign in / Join; signed in: my classes, links to
   Teaching and Admin), `/join` and `/join/$code`, `/teach`,
   `/teach/classes/$classId`.
+- The class page shows who is studying (`progress.ts`, `ClassStudents.tsx`): each
+  student's last 7 days, cards and last day in the class's course, those who
+  have stopped first. It renders in the browser only, for the teacher's time
+  zone. Account actions open from the student's name.
 - The join functions are the only ones that work signed out. They are rate
   limited per IP by the `JOIN_LIMITER` binding (`wrangler.jsonc`, 10 a
   minute).

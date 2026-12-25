@@ -1,12 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { renderWithRouter } from '#/lib/testing/router'
-import type {
-  ClassDetail,
-  MyClass,
-  Student,
-  TeacherClass,
-} from '#/lib/classes/queries'
+import type { ClassDetail, MyClass, TeacherClass } from '#/lib/classes/queries'
+import type { StudentProgress } from '#/lib/classes/progress'
+import { lastDays } from '#/lib/learning/days'
 import { HomePage } from './HomePage'
 import { JoinPage } from './JoinPage'
 import { TeachClassPage } from './TeachClassPage'
@@ -219,17 +216,27 @@ const detail: ClassDetail = {
   joining: true,
 }
 
-const students: Student[] = [
-  {
-    userId: 's1',
-    name: 'Nguyễn Minh',
-    username: 'minh',
-    joinedAt: Date.UTC(2026, 11, 15),
-  },
-]
+const TODAY = '2026-12-25'
+
+const progress = (
+  name: string,
+  days: string[],
+  cards = 0,
+  lastDay = days.at(-1) ?? null,
+): StudentProgress => ({
+  userId: name,
+  name,
+  username: 'minh',
+  joinedAt: Date.UTC(2026, 11, 15),
+  days: lastDays(days, TODAY),
+  cards,
+  lastDay,
+})
+
+const students = [progress('Nguyễn Minh', ['2026-12-23', '2026-12-24'], 61)]
 
 describe('TeachClassPage', () => {
-  function renderClass() {
+  function renderClass(shown = students) {
     const handlers = {
       onJoining: vi.fn(async () => undefined),
       onNewCode: vi.fn(async () => undefined),
@@ -240,7 +247,8 @@ describe('TeachClassPage', () => {
     return renderWithRouter(
       <TeachClassPage
         info={detail}
-        students={students}
+        students={shown}
+        today={TODAY}
         joinPath="/join/ABCD-EFGH"
         {...handlers}
       />,
@@ -261,9 +269,57 @@ describe('TeachClassPage', () => {
     expect(h.onNewCode).toHaveBeenCalled()
   })
 
+  it('shows who is studying, in the order given', async () => {
+    await renderClass([
+      progress('Phạm Gia Huy', []),
+      progress('Trần Quốc Bảo', [], 0, '2026-12-12'),
+      progress('Lê Khánh Linh', [], 0, '2025-12-30'),
+      progress('Đỗ Minh Quân', ['2026-12-24'], 1),
+      progress('Bảo Trân', ['2026-12-24', TODAY], 214),
+    ])
+    expect(
+      screen.getByRole('heading', {
+        name: "1 of 5 studied today · 3 haven't studied in the last 7 days",
+      }),
+    ).toBeTruthy()
+    const rows = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(rows[0]).toContain('Not yet · joined 15 Dec')
+    expect(rows[0]).toContain('Studied 0 of the last 7 days')
+    expect(rows[1]).toContain('Last studied: 12 Dec')
+    expect(rows[2]).toContain('Last studied: 30 Dec 2025')
+    expect(rows[3]).toContain('Yesterday')
+    expect(rows[3]).toContain('1 card')
+    expect(rows[4]).toContain('Today')
+    expect(rows[4]).toContain('Studied 2 of the last 7 days')
+    expect(rows[4]).toContain('214 cards')
+  })
+  it('leaves out the second count when everyone is studying', async () => {
+    await renderClass()
+    expect(
+      screen.getByRole('heading', { name: '0 of 1 studied today' }),
+    ).toBeTruthy()
+  })
+  it('puts the join code first in an empty class', async () => {
+    await renderClass([])
+    expect(screen.getByText(/No one has joined yet/)).toBeTruthy()
+    expect(screen.getByText('ABCD-EFGH')).toBeTruthy()
+    expect(screen.queryByRole('list')).toBeNull()
+  })
+  it('keeps the account actions behind the name', async () => {
+    await renderClass()
+    const name = screen.getByRole('button', { name: 'Nguyễn Minh' })
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+    fireEvent.click(name)
+    expect(name.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeTruthy()
+    fireEvent.click(name)
+    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+  })
+
   it('resets a password after asking, and shows it once', async () => {
     const h = await renderClass()
-    expect(screen.getByText('Students (1)')).toBeTruthy()
+    const name = screen.getByRole('button', { name: 'Nguyễn Minh' })
+    fireEvent.click(name)
     fireEvent.click(screen.getByRole('button', { name: 'Reset password' }))
     expect(screen.getByText("Reset Nguyễn Minh's password?")).toBeTruthy()
     expect(h.onReset).not.toHaveBeenCalled()
@@ -271,11 +327,15 @@ describe('TeachClassPage', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
     })
     expect(h.onReset).toHaveBeenCalled()
+    // Closing the row by mistake doesn't lose the password.
+    fireEvent.click(name)
+    fireEvent.click(name)
     expect(screen.getByRole('status').textContent).toContain('k7m2-x9pq')
   })
 
   it('removes a student after asking', async () => {
     const h = await renderClass()
+    fireEvent.click(screen.getByRole('button', { name: 'Nguyễn Minh' }))
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(h.onRemove).not.toHaveBeenCalled()

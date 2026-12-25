@@ -10,7 +10,9 @@ import { hasRole } from '#/lib/auth/roles'
 import { USERNAME_RULE } from '#/lib/auth/usernames'
 import { UsernameTakenError, createUser, setPassword } from '#/lib/auth/users'
 import { getAuth } from '#/lib/auth/worker'
+import { isTimeZone, localDay } from '#/lib/learning/days'
 import { makeTemporaryPassword, readJoinCode } from './codes'
+import { classProgress } from './progress'
 import {
   classesOf,
   createClass,
@@ -19,7 +21,6 @@ import {
   isStudentOf,
   isTeacherOf,
   joinClass,
-  listStudents,
   listTeacherClasses,
   newJoinCode,
   removeStudent,
@@ -207,16 +208,26 @@ export const createTeacherClass = createServerFn({ method: 'POST' })
 
 const classInput = z.object({ classId: z.string().min(1) })
 
-/** The class and its students, or null if it isn't the caller's. */
+/**
+ * The class, its students and who is studying, or null if it isn't the
+ * caller's. `today` is the teacher's day, from their browser's time zone.
+ */
 export const teacherClass = createServerFn({ method: 'GET' })
-  .validator(classInput)
+  .validator(
+    classInput.extend({
+      timeZone: z.string().refine(isTimeZone, 'Unknown time zone'),
+    }),
+  )
   .handler(async ({ data }) => {
     const user = await teacher()
     const found = await getClass(env.DB, data.classId)
     if (!found || found.teacherId !== user.id) return null
+    const today = localDay(Date.now(), data.timeZone)
+    const { id: classId, courseId } = found
     return {
       class: found,
-      students: await listStudents(env.DB, data.classId),
+      today,
+      students: await classProgress(env.DB, { classId, courseId, today }),
     }
   })
 

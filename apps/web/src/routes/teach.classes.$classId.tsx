@@ -10,8 +10,15 @@ import {
 } from '#/lib/classes/functions'
 
 export const Route = createFileRoute('/teach/classes/$classId')({
+  // Rendered in the browser only: days depend on the teacher's time zone.
+  ssr: false,
   loader: async ({ params }) => {
-    const data = await teacherClass({ data: { classId: params.classId } })
+    const data = await teacherClass({
+      data: {
+        classId: params.classId,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      },
+    })
     if (!data) throw notFound()
     return data
   },
@@ -22,7 +29,7 @@ export const Route = createFileRoute('/teach/classes/$classId')({
 })
 
 function TeachClassRoute() {
-  const { class: info, students } = Route.useLoaderData()
+  const { class: info, students, today } = Route.useLoaderData()
   const router = useRouter()
   const classId = info.id
   const refresh = () => router.invalidate()
@@ -31,6 +38,7 @@ function TeachClassRoute() {
       key={info.joinCode}
       info={info}
       students={students}
+      today={today}
       joinPath={`/join/${formatJoinCode(info.joinCode)}`}
       onJoining={async (joining) => {
         await updateClass({ data: { classId, joining } })
