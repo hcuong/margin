@@ -268,10 +268,19 @@ describe('StudySession', () => {
   it('says whether a typed answer was right, and leaves the choice', () => {
     const { onAnswer } = renderSession()
     typeAnswer('arive')
-    expect(screen.getByRole('status').textContent).toBe('✗ arive')
+    expect(screen.getByRole('status').textContent).toContain(
+      'Wrong. You typed arive. The answer is arrive.',
+    )
     press('Good')
     expect(onAnswer).toHaveBeenCalledWith(
       expect.objectContaining({ grade: 'good', answer: 'arive' }),
+    )
+  })
+  it('compares with the form the student was going for', () => {
+    renderSession()
+    typeAnswer('arived')
+    expect(screen.getByRole('status').textContent).toContain(
+      'The answer is arrived.',
     )
   })
   it('brings a card back on Again', () => {
@@ -389,7 +398,9 @@ describe('quick check', () => {
     const { onAnswer } = renderSession(check())
     expect(screen.getByText('Try typing this one')).toBeTruthy()
     typeAnswer('arive')
-    expect(screen.getByRole('status').textContent).toBe('✗ arive')
+    expect(screen.getByRole('status').textContent).toContain(
+      'Wrong. You typed arive. The answer is arrive.',
+    )
     expect(onAnswer).not.toHaveBeenCalled()
     press('Good')
     expect(onAnswer).toHaveBeenCalledWith({

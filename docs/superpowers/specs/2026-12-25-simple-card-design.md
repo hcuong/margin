@@ -26,7 +26,7 @@ Typing every answer is also slow, especially on a phone.
 
 - Hard and Easy buttons. Hard is often pressed for a forgotten word, and both
   make the question less simple than "did I remember it?"
-- Accepting typos or pointing out wrong letters.
+- Accepting typos.
 - New sentences for a word, new activity types.
 - The teacher's progress view (the next feature).
 
@@ -41,7 +41,10 @@ Both sides share one layout, so the answer appears where the hint was:
    marked in the example, and both have ▶.
 4. The translation.
 5. **Front:** an optional text box. **Back:** if the student typed something,
-   what they typed with ✓ or ✗. They still choose the button themselves.
+   what they typed with ✓ or ✗. They still choose the button themselves. A wrong
+   answer is shown above the right one, lined up letter by letter, with the
+   differences underlined and a gap for a missing letter. It is compared with the
+   closest accepted form: `arived` with `arrived`.
 
 A bar at the bottom of the screen holds what is left ("16 new · 2 learning ·
 0 review", the current card's kind in bold) above the buttons: **Show answer** on

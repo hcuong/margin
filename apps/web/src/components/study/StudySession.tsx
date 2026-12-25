@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ClozeBack, ClozeFront } from '#/components/cards/CardViews'
 import { playAudio, stopAudio } from '#/components/cards/audio'
-import { grade as gradeAnswer } from '#/lib/learning/grade'
+import { compareAnswer } from '#/lib/learning/compare'
+import { acceptedAnswers, grade as gradeAnswer } from '#/lib/learning/grade'
 import type { Grade } from '#/lib/learning/grade'
 import { answer, counts, remaining } from '#/lib/learning/session'
 import type { Session, Step } from '#/lib/learning/session'
@@ -172,9 +173,15 @@ export function StudySession({
             result={
               // Keeps the text box's height, so the buttons don't move.
               <div className="flex min-h-10 items-center justify-center">
-                {back.typed !== null && (
-                  <Result typed={back.typed} right={back.right} />
-                )}
+                {back.typed !== null &&
+                  (back.right ? (
+                    <Right typed={back.typed} />
+                  ) : (
+                    <Mismatch
+                      typed={back.typed}
+                      accepted={acceptedAnswers(card, language)}
+                    />
+                  ))}
               </div>
             }
           />
@@ -271,13 +278,55 @@ function BottomBar({
   )
 }
 
-function Result({ typed, right }: { typed: string; right: boolean }) {
+function Right({ typed }: { typed: string }) {
   return (
-    <p role="status" className={right ? 'text-tim' : 'text-flag'}>
-      <span role="img" aria-label={right ? 'Right' : 'Wrong'}>
-        {right ? '✓' : '✗'}
+    <p role="status" className="text-center text-tim">
+      <span role="img" aria-label="Right">
+        ✓
       </span>{' '}
       <em className="font-book">{typed}</em>
     </p>
   )
 }
+
+/**
+ * What was typed above the right answer, one column per letter. The columns
+ * wrap together, so a long answer stays lined up.
+ */
+function Mismatch({ typed, accepted }: { typed: string; accepted: string[] }) {
+  const { right, columns } = compareAnswer(typed, accepted)
+  return (
+    <div role="status" className="flex min-w-0 justify-center gap-2">
+      <p className="sr-only">
+        Wrong. You typed {typed.trim()}. The answer is {right}.
+      </p>
+      <span aria-hidden className="book-text text-flag">
+        ✗
+      </span>
+      <div aria-hidden className="book-text flex min-w-0 flex-wrap">
+        {columns.map((column, i) => (
+          <span key={i} className="flex flex-col items-center">
+            <span className={column.same ? undefined : wrongLetter(column)}>
+              {column.typed === null ? '·' : visible(column.typed)}
+            </span>
+            <span
+              className={
+                column.same || column.right === null
+                  ? undefined
+                  : 'font-semibold underline underline-offset-4'
+              }
+            >
+              {visible(column.right ?? ' ')}
+            </span>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const wrongLetter = (column: { typed: string | null }) =>
+  column.typed === null ? 'text-flag' : 'text-flag underline underline-offset-4'
+
+/** A plain space would take up no room on its own. */
+const visible = (letter: string) => (letter === ' ' ? '\u00a0' : letter)

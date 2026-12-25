@@ -80,9 +80,19 @@ export function englishForms(word: string): string[] {
 }
 
 /**
- * Good if `typed` is the word, the form in the example or in the meaning, or
- * (English courses) a regular form of the word. `null` means the student
- * pressed Show answer.
+ * Every answer that counts as right, the word itself first: the word, the form
+ * in the example or in the meaning, and (English courses) its regular forms.
+ */
+export function acceptedAnswers(card: Answers, language: string): string[] {
+  const own = [card.word, card.exampleWord, card.meaningWord].filter(
+    (text): text is string => Boolean(text),
+  )
+  return language === 'en' ? [...own, ...englishForms(card.word)] : own
+}
+
+/**
+ * Good if `typed` is one of the accepted answers. `null` means the student
+ * pressed Show answer without typing.
  */
 export function grade(
   typed: string | null,
@@ -92,13 +102,9 @@ export function grade(
   if (typed === null) return 'again'
   const answer = normalizeAnswer(typed)
   if (!answer) return 'again'
-  const accepted = new Set(
-    [card.word, card.exampleWord, card.meaningWord]
-      .filter((text): text is string => Boolean(text))
-      .map(normalizeAnswer),
+  return acceptedAnswers(card, language).some(
+    (text) => normalizeAnswer(text) === answer,
   )
-  if (language === 'en') {
-    for (const form of englishForms(card.word)) accepted.add(form)
-  }
-  return accepted.has(answer) ? 'good' : 'again'
+    ? 'good'
+    : 'again'
 }
