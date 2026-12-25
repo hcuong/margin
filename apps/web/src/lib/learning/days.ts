@@ -118,3 +118,16 @@ export function recentWeeks(
     })
   })
 }
+
+/** The last `count` days, oldest first, ending today. */
+export function lastDays(
+  days: Iterable<string>,
+  today: string,
+  count = 7,
+): CalendarDay[] {
+  const studied = new Set(days)
+  return Array.from({ length: count }, (_, i) => {
+    const day = addDays(today, i - count + 1)
+    return { day, studied: studied.has(day), isToday: day === today }
+  })
+}

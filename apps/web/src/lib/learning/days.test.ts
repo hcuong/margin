@@ -3,6 +3,7 @@ import {
   DAY_STARTS_AT,
   addDays,
   isTimeZone,
+  lastDays,
   localDay,
   recentWeeks,
   startOfNextDay,
@@ -141,5 +142,29 @@ describe('recentWeeks', () => {
       recentWeeks([], today).map((week) => week.length)
     expect(lengths('2026-12-21')).toEqual([7, 7, 7, 1])
     expect(lengths('2026-12-27')).toEqual([7, 7, 7, 7])
+  })
+})
+
+describe('lastDays', () => {
+  it('gives the 7 days ending today, marking those studied', () => {
+    const days = lastDays(
+      ['2026-12-18', '2026-12-19', '2026-12-24'],
+      '2026-12-25',
+    )
+    expect(days).toHaveLength(7)
+    expect(days[0]).toEqual({
+      day: '2026-12-19',
+      studied: true,
+      isToday: false,
+    })
+    expect(days[6]).toEqual({
+      day: '2026-12-25',
+      studied: false,
+      isToday: true,
+    })
+    expect(days.filter((d) => d.studied).map((d) => d.day)).toEqual([
+      '2026-12-19',
+      '2026-12-24',
+    ])
   })
 })
