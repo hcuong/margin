@@ -32,19 +32,29 @@ Typing every answer is also slow, especially on a phone.
 
 ## The card
 
-Both sides share one layout, so the answer appears where the hint was:
+The front, top to bottom:
 
-1. The picture.
-2. **Front:** a large hint, the first and last letters (`a _ _ _ _ k`; words of
-   up to 3 letters show only the first). **Back:** the word, IPA and ▶.
-3. The meaning and the example, with the word blanked. On the back the word is
-   marked in the example, and both have ▶.
-4. The translation.
-5. **Front:** an optional text box. **Back:** if the student typed something,
-   what they typed with ✓ or ✗. They still choose the button themselves. A wrong
-   answer is shown above the right one, lined up letter by letter, with the
-   differences underlined and a gap for a missing letter. It is compared with the
-   closest accepted form: `arived` with `arrived`.
+1. An optional text box. It comes first so that it doesn't move when a phone's
+   keyboard opens, and the next three stay in view while typing.
+2. The picture, a little smaller on a phone while the text box is in use.
+3. The translation.
+4. A large hint: the first and last letters (`a _ _ _ _ k`; words of up to 3
+   letters show only the first).
+5. The meaning and the example, with the word blanked.
+
+The back:
+
+1. The word, IPA and ▶.
+2. If the student typed something, what they typed with ✓ or ✗. They still
+   choose the button themselves. A wrong answer is shown above the right one,
+   lined up letter by letter, with the differences underlined and a gap for a
+   missing letter. It is compared with the closest accepted form: `arived` with
+   `arrived`.
+3. The picture and the translation.
+4. The meaning and the example, both with ▶, and the word marked in the example.
+
+Everything is centered except the meaning and the example, which are sentences.
+Each side starts scrolled to the top.
 
 A bar at the bottom of the screen holds what is left ("16 new · 2 learning ·
 0 review", the current card's kind in bold) above the buttons: **Show answer** on
@@ -99,8 +109,7 @@ Where nothing else is decided, follow Anki.
 - Front: Enter shows the answer, typed or not.
 - Back: `1` is Again, `2` is Good, and Enter or Space is Good, as in Anki. A key
   held down from the front is ignored, so it can't grade the card by accident.
-- On a phone, the keyboard opens only when the student taps the box. On a laptop
-  the box is ready to type in.
+- The text box is ready to type in on every card, on a phone too.
 
 ## Summary
 

@@ -283,6 +283,24 @@ describe('StudySession', () => {
       'The answer is arrived.',
     )
   })
+  it('puts the cursor in the text box on every card', () => {
+    const box = () => screen.getByRole('textbox', { name: 'Your answer' })
+    renderSession(startSession(['a', 'b'], [], never))
+    expect(document.activeElement).toBe(box())
+    press('Show answer')
+    press('Good')
+    expect(document.activeElement).toBe(box())
+  })
+  it('starts each side at the top after scrolling', () => {
+    const page = document.documentElement
+    renderSession(startSession(['a', 'b'], [], never))
+    page.scrollTop = 300
+    press('Show answer')
+    expect(page.scrollTop).toBe(0)
+    page.scrollTop = 300
+    press('Good')
+    expect(page.scrollTop).toBe(0)
+  })
   it('brings a card back on Again', () => {
     const { onAnswer, onDone } = renderSession(
       startSession(['a', 'b'], [], never),

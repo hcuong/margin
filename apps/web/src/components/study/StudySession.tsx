@@ -1,6 +1,6 @@
 // One card at a time: remember it, look, then Again or Good. Typing is always
 // optional; a quick check only asks for it, so the teacher sees some answers.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ClozeBack, ClozeFront } from '#/components/cards/CardViews'
 import { playAudio, stopAudio } from '#/components/cards/audio'
 import { compareAnswer } from '#/lib/learning/compare'
@@ -29,11 +29,6 @@ type Back = {
 }
 
 const wide = 'flex-1 sm:min-w-36 sm:flex-none'
-
-/** Opening the text box on a phone brings up the keyboard, so wait for a tap. */
-const hasKeyboard = () =>
-  typeof window.matchMedia !== 'function' ||
-  window.matchMedia('(pointer: fine)').matches
 
 export function StudySession({
   initial,
@@ -66,6 +61,11 @@ export function StudySession({
     shownAt.current = now()
   }, [])
   useEffect(() => stopAudio, [])
+  // Each side starts at the top, even after scrolling down to the picture.
+  const showingBack = back !== null
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0
+  }, [stepsDone, showingBack])
 
   const step = session.queue.at(0)
   const card = step ? cards.get(step.cardId) : undefined
@@ -171,18 +171,15 @@ export function StudySession({
             translationLang={translationLang}
             label={label}
             result={
-              // Keeps the text box's height, so the buttons don't move.
-              <div className="flex min-h-10 items-center justify-center">
-                {back.typed !== null &&
-                  (back.right ? (
-                    <Right typed={back.typed} />
-                  ) : (
-                    <Mismatch
-                      typed={back.typed}
-                      accepted={acceptedAnswers(card, language)}
-                    />
-                  ))}
-              </div>
+              back.typed !== null &&
+              (back.right ? (
+                <Right typed={back.typed} />
+              ) : (
+                <Mismatch
+                  typed={back.typed}
+                  accepted={acceptedAnswers(card, language)}
+                />
+              ))
             }
           />
           <BottomBar session={session} current={step.kind}>
@@ -220,7 +217,8 @@ export function StudySession({
             label={label}
             answer={
               <input
-                autoFocus={hasKeyboard()}
+                autoFocus
+                enterKeyHint="go"
                 value={typed}
                 onChange={(event) => setTyped(event.target.value)}
                 aria-label="Your answer"
@@ -235,7 +233,13 @@ export function StudySession({
             }
           />
           <BottomBar session={session} current={step.kind}>
-            <button type="submit" className={`${primaryButton} ${wide}`}>
+            <button
+              type="submit"
+              // Keeps the focus in the text box: losing it makes the picture
+              // grow, which would move this button mid-tap.
+              onMouseDown={(event) => event.preventDefault()}
+              className={`${primaryButton} ${wide}`}
+            >
               Show answer
             </button>
           </BottomBar>

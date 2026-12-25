@@ -70,6 +70,52 @@ describe('ClozeFront', () => {
   })
 })
 
+/** Whether the elements come in this order on the page. */
+const inOrder = (...elements: (Element | null)[]) =>
+  elements.every((element, i) => {
+    const next = elements.at(i + 1)
+    return (
+      element !== null &&
+      (i === elements.length - 1 ||
+        Boolean(
+          next &&
+          element.compareDocumentPosition(next) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ))
+    )
+  })
+
+describe('the order on a card', () => {
+  it('starts with the text box, then the picture, translation and hint', () => {
+    const { container } = render(<ClozeFront card={full} />)
+    expect(
+      inOrder(
+        screen.getByLabelText('Your answer'),
+        container.querySelector('img'),
+        screen.getByText('sợ hãi'),
+        screen.getByLabelText('Hint'),
+        screen.getByText(/When someone is/),
+        screen.getByText(/of the dark/),
+      ),
+    ).toBe(true)
+  })
+  it('starts with the word on the back, then the result', () => {
+    const { container } = render(
+      <ClozeBack card={full} result={<p>the result</p>} />,
+    )
+    expect(
+      inOrder(
+        screen.getByRole('heading', { name: 'afraid' }),
+        screen.getByText('the result'),
+        container.querySelector('img'),
+        screen.getByText('sợ hãi'),
+        screen.getByText(/When someone is/),
+        screen.getByText(/of the dark/),
+      ),
+    ).toBe(true)
+  })
+})
+
 describe('ClozeBack', () => {
   it('shows everything about the word', () => {
     const { container } = render(<ClozeBack card={full} translationLang="vi" />)
