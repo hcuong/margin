@@ -223,6 +223,7 @@ function renderSession(
       now={() => (time += 500)}
       onAnswer={onAnswer}
       onDone={onDone}
+      onLeave={() => undefined}
       {...props}
     />,
   )
@@ -517,6 +518,61 @@ describe('StudyPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to Today' }))
     expect(onFinished).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy()
+  })
+  /** Two cards, the first answered, then ✕. */
+  async function leaveEarly(save: () => Promise<unknown>) {
+    const onFinished = vi.fn()
+    render(
+      <StudyPage
+        course={course}
+        today={today}
+        loadCards={async () => ({
+          due: [card('a', 'arrive'), card('b', 'decide')],
+          fresh: [],
+        })}
+        save={save}
+        random={never}
+        onNewPerDay={saved}
+        onFinished={onFinished}
+        layout={(page) => (
+          <>
+            <header>Margin</header>
+            {page}
+          </>
+        )}
+      />,
+    )
+    expect(screen.getByRole('banner')).toBeTruthy()
+    await act(async () => press('Start'))
+    expect(screen.queryByRole('banner')).toBeNull()
+    press('Show answer')
+    await act(async () => press('Good'))
+    await act(async () => press('Back to Today'))
+    expect(screen.getByRole('banner')).toBeTruthy()
+    return onFinished
+  }
+  const startButton = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Start' })
+
+  it('hides the header in a session, and ✕ goes back to Today', async () => {
+    const save = vi.fn(async () => undefined)
+    const onFinished = await leaveEarly(save)
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(onFinished).toHaveBeenCalledTimes(1)
+    expect(startButton().disabled).toBe(false)
+  })
+  it('holds Start after ✕ until the last answer is saved', async () => {
+    let finish = () => {}
+    const onFinished = await leaveEarly(
+      () => new Promise<void>((resolve) => (finish = resolve)),
+    )
+    expect(screen.getByText('Saving your answers…')).toBeTruthy()
+    expect(startButton().disabled).toBe(true)
+    expect(onFinished).not.toHaveBeenCalled()
+    await act(async () => finish())
+    expect(screen.queryByText('Saving your answers…')).toBeNull()
+    expect(startButton().disabled).toBe(false)
+    expect(onFinished).toHaveBeenCalledTimes(1)
   })
   it('says when the cards could not load', async () => {
     render(

@@ -49,18 +49,21 @@ function StudyRoute() {
   const signOut = useSignOut()
   const where = { courseId: course.id, timeZone: timeZone() }
   return (
-    <AppLayout who={whoIs(viewer)} onSignOut={signOut}>
-      <StudyPage
-        course={course}
-        today={today}
-        loadCards={() => studyCards({ data: where })}
-        save={(review) => studySave({ data: { ...where, ...review } })}
-        onNewPerDay={async (newPerDay) => {
-          await studySetNewPerDay({ data: { courseId: course.id, newPerDay } })
-          await router.invalidate()
-        }}
-        onFinished={() => void router.invalidate()}
-      />
-    </AppLayout>
+    <StudyPage
+      course={course}
+      today={today}
+      loadCards={() => studyCards({ data: where })}
+      save={(review) => studySave({ data: { ...where, ...review } })}
+      onNewPerDay={async (newPerDay) => {
+        await studySetNewPerDay({ data: { courseId: course.id, newPerDay } })
+        await router.invalidate()
+      }}
+      onFinished={() => void router.invalidate()}
+      layout={(page) => (
+        <AppLayout who={whoIs(viewer)} onSignOut={signOut}>
+          {page}
+        </AppLayout>
+      )}
+    />
   )
 }

@@ -12,6 +12,8 @@ import { TodayPanel } from './TodayPanel'
 type Phase =
   | { name: 'today' }
   | { name: 'starting' }
+  /** Left a session early; the last answers are still being saved. */
+  | { name: 'leaving' }
   | { name: 'studying'; session: Session; cards: Map<string, StudyCard> }
   | { name: 'done'; session: Session; cards: Map<string, StudyCard> }
 
@@ -24,6 +26,7 @@ export function StudyPage({
   random = Math.random,
   onNewPerDay,
   onFinished,
+  layout = (page) => page,
 }: {
   course: StudyCourse
   today: Today
@@ -36,6 +39,8 @@ export function StudyPage({
   onNewPerDay: (count: number) => Promise<void>
   /** Back to Today: reload today's counts. */
   onFinished: () => void
+  /** The header around every phase but the session, which has the screen. */
+  layout?: (page: React.ReactNode) => React.ReactNode
 }) {
   const [phase, setPhase] = useState<Phase>({ name: 'today' })
   const [error, setError] = useState(false)
@@ -50,6 +55,17 @@ export function StudyPage({
     return () => saver.close()
   }, [saver])
 
+  function backToToday() {
+    onFinished()
+    setPhase({ name: 'today' })
+  }
+
+  // Until every answer is saved, Start could bring back an answered card.
+  const saved = status.pending === 0
+  useEffect(() => {
+    if (phase.name === 'leaving' && saved) backToToday()
+  })
+
   async function start() {
     setPhase({ name: 'starting' })
     setError(false)
@@ -61,23 +77,21 @@ export function StudyPage({
         fresh.map((card) => card.id),
         random,
       )
-      if (session.queue.length === 0) {
-        onFinished()
-        setPhase({ name: 'today' })
-      } else setPhase({ name: 'studying', session, cards })
+      if (session.queue.length === 0) backToToday()
+      else setPhase({ name: 'studying', session, cards })
     } catch {
       setError(true)
       setPhase({ name: 'today' })
     }
   }
 
-  if (phase.name === 'today' || phase.name === 'starting') {
-    return (
+  if (phase.name !== 'studying' && phase.name !== 'done') {
+    return layout(
       <>
         <TodayPanel
           course={course}
           today={today}
-          starting={phase.name === 'starting'}
+          starting={phase.name !== 'today'}
           onStart={() => void start()}
           onNewPerDay={onNewPerDay}
         />
@@ -86,33 +100,43 @@ export function StudyPage({
             Couldn't load today's cards. Try again.
           </p>
         )}
-      </>
+        {phase.name === 'leaving' &&
+          (status.failed ? (
+            <p role="alert" className="mt-3 text-flag">
+              Couldn't save your answers. Check your connection.
+            </p>
+          ) : (
+            <p className="mt-3 text-ink-soft">Saving your answers…</p>
+          ))}
+      </>,
     )
   }
 
   if (phase.name === 'studying') {
     return (
-      <StudySession
-        initial={phase.session}
-        cards={phase.cards}
-        language={course.language}
-        translationLang={course.translation}
-        blocked={status.failed}
-        onAnswer={(answered) => saver.add({ id: makeId(), ...answered })}
-        onDone={(session) => setPhase({ ...phase, name: 'done', session })}
-      />
+      <main className="mx-auto max-w-3xl px-5 py-1">
+        <StudySession
+          initial={phase.session}
+          cards={phase.cards}
+          language={course.language}
+          translationLang={course.translation}
+          blocked={status.failed}
+          onAnswer={(answered) => saver.add({ id: makeId(), ...answered })}
+          onDone={(session) => setPhase({ ...phase, name: 'done', session })}
+          onLeave={() =>
+            saved ? backToToday() : setPhase({ name: 'leaving' })
+          }
+        />
+      </main>
     )
   }
 
-  return (
+  return layout(
     <SessionSummary
       summary={summarize(phase.session)}
       cards={phase.cards}
-      saving={status.pending > 0}
-      onBack={() => {
-        onFinished()
-        setPhase({ name: 'today' })
-      }}
-    />
+      saving={!saved}
+      onBack={backToToday}
+    />,
   )
 }

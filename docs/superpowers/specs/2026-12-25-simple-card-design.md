@@ -56,6 +56,10 @@ The back:
 Everything is centered except the meaning and the example, which are sentences.
 Each side starts scrolled to the top.
 
+The app's header is hidden during a session. In its place, ✕ beside the progress
+bar goes back to Today without asking, since every answer is saved as it is
+given. If the last ones are still being saved, Start waits for them.
+
 A bar at the bottom of the screen holds what is left ("16 new · 2 learning ·
 0 review", the current card's kind in bold) above the buttons: **Show answer** on
 the front, **Again** and **Good** on the back. "Learning" is cards that came back

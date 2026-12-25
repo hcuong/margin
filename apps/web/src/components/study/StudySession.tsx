@@ -39,6 +39,7 @@ export function StudySession({
   now = () => Date.now(),
   onAnswer,
   onDone,
+  onLeave,
 }: {
   initial: Session
   cards: Map<string, StudyCard>
@@ -50,6 +51,8 @@ export function StudySession({
   now?: () => number
   onAnswer: (answered: Answered) => void
   onDone: (session: Session) => void
+  /** Stop early. Answers so far are already with `onAnswer`. */
+  onLeave: () => void
 }) {
   const [session, setSession] = useState(initial)
   const [back, setBack] = useState<Back | null>(null)
@@ -143,19 +146,30 @@ export function StudySession({
   const label = isCheck ? 'Try typing this one' : undefined
 
   return (
-    <div className="flex flex-col gap-4">
-      <div
-        role="progressbar"
-        aria-label="Progress"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={stepsDone}
-        className="h-1.5 overflow-hidden rounded-full bg-rule"
-      >
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-label="Back to Today"
+          title="Back to Today"
+          onClick={onLeave}
+          className="-ml-3 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-soft hover:text-ink"
+        >
+          ✕
+        </button>
         <div
-          className="h-full bg-tim transition-[width]"
-          style={{ width: `${(stepsDone / total) * 100}%` }}
-        />
+          role="progressbar"
+          aria-label="Progress"
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-valuenow={stepsDone}
+          className="h-1.5 flex-1 overflow-hidden rounded-full bg-rule"
+        >
+          <div
+            className="h-full bg-tim transition-[width]"
+            style={{ width: `${(stepsDone / total) * 100}%` }}
+          />
+        </div>
       </div>
 
       {blocked && (
