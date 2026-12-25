@@ -17,6 +17,55 @@ copied from it; it stays as a reference only.
   Source decks live in `pipeline/decks/` and built courses in `pipeline/out/`;
   both are gitignored, as are `*.apkg` and `*.epub`.
 
+## How we work
+
+Cuong reviews all development and wants to understand every change. Work in
+small steps, and stop for approval where this says to.
+
+1. **Discuss.** Before building a feature, explain in plain language what it
+   does, who it is for and the smallest version that works. Ask about anything
+   unclear.
+2. **Agree on the user experience.** For anything a user sees or does (screens,
+   flows, wording, empty and error states), describe or sketch it first, with
+   options and a recommendation where there is a real choice. **Write no UI code
+   until Cuong approves the experience.** If it needs to change during the
+   build, stop and discuss it again.
+3. **Plan the steps.** Split the work into small steps that can each be reviewed
+   and checked alone. **Get the plan approved before writing code.**
+4. **Build one step at a time.** After each step, stop and report:
+   - what changed and why, in plain language
+   - the main files to read, in a sensible order
+   - how to try it, and what the tests showed
+
+   **Wait for approval before starting the next step.**
+
+- Only a clear yes counts as approval, and it covers only what was discussed.
+  Silence, or a question, is not a yes.
+- Small fixes that don't change the user experience (typos, an obvious bug) can
+  skip steps 1–3, but still get the step 4 report.
+- If something unexpected comes up, or the work grows beyond the plan, stop and
+  say so.
+
+## UI quality
+
+No generic, AI-looking UI. Everything on a screen needs a reason to be there.
+
+- **Start from a real moment:** who is using this, where, and on what device.
+- **One main job per screen.** Remove whatever doesn't help with it.
+- **Sketch with realistic content:** real Vietnamese sentences (ones we may
+  use), long names, an empty class, a class of 45.
+- **Stay inside the design system** (on the web, `apps/web/src/styles.css`): its
+  colors, its two fonts, and text sizes already in use. Purple (`tim`) means
+  translation or action, never decoration. Ask before adding a color, font or
+  size.
+- **No filler decoration:** gradients, glows, blur, emoji, or cards and icons
+  that add nothing.
+- **Plain, specific words.** "12 cards to review today", not "Ready to
+  supercharge your learning?"
+- **For an important screen, offer 2–3 directions that really differ.**
+- **Judge the running screen, not the code.** Check phone width, dark mode, and
+  the empty and error states. Every UI step report includes screenshots.
+
 ## Layout
 
 ```
