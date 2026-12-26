@@ -12,6 +12,7 @@ import {
   listCards,
   listCourses,
 } from '#/lib/courses/browse'
+import { listPeople } from './people'
 
 async function adminOnly() {
   const check = await requireAdmin(getAuth(), getRequest().headers)
@@ -67,4 +68,17 @@ export const adminCard = createServerFn({ method: 'GET' })
     })
     if (!found) return null
     return { course, ...found }
+  })
+
+export const adminPeople = createServerFn({ method: 'GET' })
+  .validator(
+    z.object({
+      q: z.string().optional(),
+      role: z.enum(['teacher', 'student']).optional(),
+      page: z.number().int().positive().optional(),
+    }),
+  )
+  .handler(async ({ data }) => {
+    await adminOnly()
+    return listPeople(env.DB, data)
   })

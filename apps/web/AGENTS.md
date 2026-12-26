@@ -72,6 +72,9 @@ Never edit an applied migration; add a new one.
   `/login?redirect=…` and non-admins to `/no-access`. That guard only decides
   where people go: every admin server function (`src/lib/admin/functions.ts`)
   calls `requireAdmin` itself. Keep it that way for new ones.
+- `/admin/people` lists everyone with an account (`src/lib/admin/people.ts`):
+  staff first, 50 at a time. Search ignores Vietnamese accents, which SQLite
+  can't do, so it runs in the Worker over all users.
 - Card views (`src/components/cards/`) are display only, shared by the admin
   preview and the study screen.
 

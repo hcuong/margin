@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as NoAccessRouteImport } from './routes/no-access'
 import { Route as TeachRouteImport } from './routes/teach'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminPeopleRouteImport } from './routes/admin.people'
 import { Route as JoinIndexRouteImport } from './routes/join.index'
 import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as MediaFileRouteImport } from './routes/media.$file'
@@ -53,6 +54,11 @@ const TeachRoute = TeachRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPeopleRoute = AdminPeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => AdminRoute,
 } as any)
 const JoinIndexRoute = JoinIndexRouteImport.update({
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/teach': typeof TeachRouteWithChildren
+  '/admin/people': typeof AdminPeopleRoute
   '/join/$code': typeof JoinCodeRoute
   '/media/$file': typeof MediaFileRoute
   '/study/$courseId': typeof StudyCourseIdRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/admin/people': typeof AdminPeopleRoute
   '/join/$code': typeof JoinCodeRoute
   '/media/$file': typeof MediaFileRoute
   '/study/$courseId': typeof StudyCourseIdRoute
@@ -142,6 +150,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
   '/teach': typeof TeachRouteWithChildren
+  '/admin/people': typeof AdminPeopleRoute
   '/join/$code': typeof JoinCodeRoute
   '/media/$file': typeof MediaFileRoute
   '/study/$courseId': typeof StudyCourseIdRoute
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/teach'
+    | '/admin/people'
     | '/join/$code'
     | '/media/$file'
     | '/study/$courseId'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/no-access'
+    | '/admin/people'
     | '/join/$code'
     | '/media/$file'
     | '/study/$courseId'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/no-access'
     | '/teach'
+    | '/admin/people'
     | '/join/$code'
     | '/media/$file'
     | '/study/$courseId'
@@ -262,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/people': {
+      id: '/admin/people'
+      path: '/people'
+      fullPath: '/admin/people'
+      preLoaderRoute: typeof AdminPeopleRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/join/': {
       id: '/join/'
       path: '/join'
@@ -329,12 +348,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminPeopleRoute: typeof AdminPeopleRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCoursesCourseIdIndexRoute: typeof AdminCoursesCourseIdIndexRoute
   AdminCoursesCourseIdCardsCardIdRoute: typeof AdminCoursesCourseIdCardsCardIdRoute
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminPeopleRoute: AdminPeopleRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCoursesCourseIdIndexRoute: AdminCoursesCourseIdIndexRoute,
   AdminCoursesCourseIdCardsCardIdRoute: AdminCoursesCourseIdCardsCardIdRoute,

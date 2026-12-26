@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cardSearch, cardsSearch } from './search'
+import { cardSearch, cardsSearch, peopleSearch } from './search'
 
 describe('cardsSearch', () => {
   it('keeps good values', () => {
@@ -26,5 +26,20 @@ describe('cardSearch', () => {
   it('keeps only hidden', () => {
     expect(cardSearch({ hidden: true, q: 'x' })).toEqual({ hidden: true })
     expect(cardSearch({})).toEqual({})
+  })
+})
+
+describe('peopleSearch', () => {
+  it('keeps good values', () => {
+    expect(peopleSearch({ q: 'ngoc', role: 'student', page: 2 })).toEqual({
+      q: 'ngoc',
+      role: 'student',
+      page: 2,
+    })
+  })
+
+  it('drops defaults and bad values', () => {
+    expect(peopleSearch({ q: ' ', role: 'admin', page: 1 })).toEqual({})
+    expect(peopleSearch({ q: 5, role: 3, page: 'x' })).toEqual({})
   })
 })
