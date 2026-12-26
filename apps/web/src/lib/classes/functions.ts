@@ -20,9 +20,8 @@ import {
   findClassByCode,
   getClass,
   isStudentOf,
-  isTeacherOf,
   joinClass,
-  listTeacherClasses,
+  listClasses,
   newJoinCode,
   removeStudent,
   renameClass,
@@ -31,7 +30,12 @@ import {
   teachableCourses,
   userLogin,
 } from './queries'
-import { canPickCourse, clientKey, isOnlyStudent } from './rules'
+import {
+  canManageClass,
+  canPickCourse,
+  clientKey,
+  isOnlyStudent,
+} from './rules'
 
 const viewer = () => getUser(getAuth(), getRequest().headers)
 
@@ -43,12 +47,13 @@ async function teacher() {
   return user
 }
 
-async function teacherOf(classId: string) {
-  const user = await teacher()
-  if (!(await isTeacherOf(env.DB, user.id, classId))) {
+/** Throws unless the caller is the class's teacher or an admin. */
+async function managerOf(classId: string) {
+  const user = await viewer()
+  const found = await getClass(env.DB, classId)
+  if (!user || !found || !canManageClass(user, found)) {
     throw new Error('This is not your class.')
   }
-  return user
 }
 
 async function limitJoins() {
@@ -180,7 +185,7 @@ export const teacherHome = createServerFn({ method: 'GET' }).handler(
   async () => {
     const user = await teacher()
     const [classes, courses] = await Promise.all([
-      listTeacherClasses(env.DB, user.id),
+      listClasses(env.DB, user.id),
       teachableCourses(env.DB, hasRole(user.role, 'admin')),
     ])
     return { classes, courses }
@@ -212,8 +217,8 @@ export const createTeacherClass = createServerFn({ method: 'POST' })
 const classInput = z.object({ classId: z.string().min(1) })
 
 /**
- * The class, its students and who is studying, or null if it isn't the
- * caller's. `today` is the teacher's day, from their browser's time zone.
+ * The class, its students and who is studying, or null if the caller doesn't
+ * run it. `today` is the teacher's day, from their browser's time zone.
  */
 export const teacherClass = createServerFn({ method: 'GET' })
   .validator(
@@ -222,9 +227,9 @@ export const teacherClass = createServerFn({ method: 'GET' })
     }),
   )
   .handler(async ({ data }) => {
-    const user = await teacher()
+    const user = await viewer()
     const found = await getClass(env.DB, data.classId)
-    if (!found || found.teacherId !== user.id) return null
+    if (!user || !found || !canManageClass(user, found)) return null
     const today = localDay(Date.now(), data.timeZone)
     const { id: classId, courseId } = found
     return {
@@ -237,21 +242,21 @@ export const teacherClass = createServerFn({ method: 'GET' })
 export const updateClass = createServerFn({ method: 'POST' })
   .validator(classInput.extend({ joining: z.boolean() }))
   .handler(async ({ data }) => {
-    await teacherOf(data.classId)
+    await managerOf(data.classId)
     await setJoining(env.DB, data.classId, data.joining)
   })
 
 export const renameTeacherClass = createServerFn({ method: 'POST' })
   .validator(classInput.extend({ name: z.string().trim().min(1).max(80) }))
   .handler(async ({ data }) => {
-    await teacherOf(data.classId)
+    await managerOf(data.classId)
     await renameClass(env.DB, data.classId, data.name)
   })
 
 export const setClassArchived = createServerFn({ method: 'POST' })
   .validator(classInput.extend({ archived: z.boolean() }))
   .handler(async ({ data }) => {
-    await teacherOf(data.classId)
+    await managerOf(data.classId)
     if (data.archived) await archiveClass(env.DB, data.classId, Date.now())
     else await restoreClass(env.DB, data.classId)
   })
@@ -259,30 +264,35 @@ export const setClassArchived = createServerFn({ method: 'POST' })
 export const renewJoinCode = createServerFn({ method: 'POST' })
   .validator(classInput)
   .handler(async ({ data }) => {
-    await teacherOf(data.classId)
+    await managerOf(data.classId)
     return newJoinCode(env.DB, data.classId)
   })
 
 export const removeFromClass = createServerFn({ method: 'POST' })
   .validator(classInput.extend({ userId: z.string().min(1) }))
   .handler(async ({ data }) => {
-    await teacherOf(data.classId)
+    await managerOf(data.classId)
     await removeStudent(env.DB, data.classId, data.userId)
   })
 
 /**
- * Gives a student in one of the caller's classes a temporary password and
- * signs them out everywhere. Returns the password, shown once.
+ * Gives a student in one of the caller's classes (any student, for an admin)
+ * a temporary password and signs them out everywhere. Returns the password, shown once.
  */
 export const resetStudentPassword = createServerFn({ method: 'POST' })
   .validator(z.object({ userId: z.string().min(1) }))
   .handler(async ({ data }) => {
-    const user = await teacher()
+    const user = await viewer()
     const student = await userLogin(env.DB, data.userId)
     if (
+      !user ||
       !student ||
       !isOnlyStudent(student.role) ||
-      !(await isStudentOf(env.DB, user.id, data.userId))
+      !(
+        hasRole(user.role, 'admin') ||
+        (hasRole(user.role, 'teacher') &&
+          (await isStudentOf(env.DB, user.id, data.userId)))
+      )
     ) {
       throw new Error('You can only reset passwords of your own students.')
     }

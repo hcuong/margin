@@ -272,6 +272,8 @@ describe('the admin menu', () => {
   it.each([
     ['/admin', 'Courses'],
     ['/admin/courses/c1', 'Courses'],
+    ['/admin/classes', 'Classes'],
+    ['/admin/classes/k1', 'Classes'],
     ['/admin/people', 'People'],
   ])('on %s marks %s', async (path, name) => {
     await renderWithRouter(

@@ -21,6 +21,17 @@ export function isOnlyStudent(role: string | null): boolean {
   )
 }
 
+/** A class is run by its teacher, and by any admin. */
+export function canManageClass(
+  user: { id: string; role: string },
+  { teacherId }: { teacherId: string },
+): boolean {
+  return (
+    hasRole(user.role, 'admin') ||
+    (hasRole(user.role, 'teacher') && user.id === teacherId)
+  )
+}
+
 /** Test-only courses are for teachers who are also admins. */
 export function canPickCourse(
   role: string,

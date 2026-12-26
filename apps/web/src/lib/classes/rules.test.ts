@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { canPickCourse, clientKey, isOnlyStudent } from './rules'
+import {
+  canManageClass,
+  canPickCourse,
+  clientKey,
+  isOnlyStudent,
+} from './rules'
 
 describe('clientKey', () => {
   it('prefers Cloudflare’s header, then the first forwarded address', () => {
@@ -26,6 +31,17 @@ describe('isOnlyStudent', () => {
     expect(isOnlyStudent('teacher')).toBe(false)
     expect(isOnlyStudent('')).toBe(false)
     expect(isOnlyStudent(null)).toBe(false)
+  })
+})
+
+describe('canManageClass', () => {
+  it('is for its teacher and admins', () => {
+    const own = { teacherId: 't1' }
+    expect(canManageClass({ id: 't1', role: 'teacher' }, own)).toBe(true)
+    expect(canManageClass({ id: 't2', role: 'teacher' }, own)).toBe(false)
+    expect(canManageClass({ id: 'a1', role: 'admin' }, own)).toBe(true)
+    // Someone whose teacher role was taken away.
+    expect(canManageClass({ id: 't1', role: 'student' }, own)).toBe(false)
   })
 })
 

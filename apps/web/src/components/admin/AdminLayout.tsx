@@ -14,6 +14,7 @@ export function SignOutButton({ onSignOut }: { onSignOut: () => void }) {
 
 const MENU = [
   { to: '/admin', label: 'Courses' },
+  { to: '/admin/classes', label: 'Classes' },
   { to: '/admin/people', label: 'People' },
 ] as const
 
@@ -26,7 +27,10 @@ export function AdminLayout({
   onSignOut: () => void
   children: React.ReactNode
 }) {
-  const onPeople = useLocation().pathname.startsWith('/admin/people')
+  const { pathname } = useLocation()
+  // Courses is also current on a course's own pages (/admin/courses/…).
+  const here =
+    MENU.slice(1).find(({ to }) => pathname.startsWith(to)) ?? MENU[0]
   return (
     <div className="min-h-dvh">
       <header className="border-b border-rule bg-sheet">
@@ -37,12 +41,11 @@ export function AdminLayout({
           {/* Its own line on a phone. */}
           <nav className="order-last flex w-full gap-5 text-[0.95rem] sm:order-none sm:w-auto">
             {MENU.map(({ to, label }) => {
-              const current = label === (onPeople ? 'People' : 'Courses')
+              const current = to === here.to
               return (
                 <Link
                   key={to}
                   to={to}
-                  // Courses is also current on a course's own pages.
                   activeOptions={{ exact: true }}
                   aria-current={current ? 'page' : undefined}
                   className={

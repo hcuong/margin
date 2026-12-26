@@ -12,6 +12,7 @@ import {
   listCards,
   listCourses,
 } from '#/lib/courses/browse'
+import { listClasses } from '#/lib/classes/queries'
 import { addTeacher, resetPassword, setTeacher } from './accounts'
 import { listPeople } from './people'
 
@@ -113,3 +114,10 @@ export const adminSetTeacher = createServerFn({ method: 'POST' })
     await adminOnly()
     await setTeacher(env.DB, data.userId, data.teacher)
   })
+
+export const adminClasses = createServerFn({ method: 'GET' }).handler(
+  async () => {
+    await adminOnly()
+    return listClasses(env.DB)
+  },
+)

@@ -21,6 +21,8 @@ import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as MediaFileRouteImport } from './routes/media.$file'
 import { Route as StudyCourseIdRouteImport } from './routes/study.$courseId'
 import { Route as TeachIndexRouteImport } from './routes/teach.index'
+import { Route as AdminClassesIndexRouteImport } from './routes/admin.classes.index'
+import { Route as AdminClassesClassIdRouteImport } from './routes/admin.classes.$classId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as TeachClassesClassIdRouteImport } from './routes/teach.classes.$classId'
 import { Route as AdminCoursesCourseIdIndexRouteImport } from './routes/admin.courses.$courseId.index'
@@ -86,6 +88,16 @@ const TeachIndexRoute = TeachIndexRouteImport.update({
   path: '/',
   getParentRoute: () => TeachRoute,
 } as any)
+const AdminClassesIndexRoute = AdminClassesIndexRouteImport.update({
+  id: '/classes/',
+  path: '/classes/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminClassesClassIdRoute = AdminClassesClassIdRouteImport.update({
+  id: '/classes/$classId',
+  path: '/classes/$classId',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -122,8 +134,10 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/join/': typeof JoinIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/admin/classes/$classId': typeof AdminClassesClassIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/teach/classes/$classId': typeof TeachClassesClassIdRoute
+  '/admin/classes/': typeof AdminClassesIndexRoute
   '/admin/courses/$courseId/': typeof AdminCoursesCourseIdIndexRoute
   '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
@@ -138,8 +152,10 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/join': typeof JoinIndexRoute
   '/teach': typeof TeachIndexRoute
+  '/admin/classes/$classId': typeof AdminClassesClassIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/teach/classes/$classId': typeof TeachClassesClassIdRoute
+  '/admin/classes': typeof AdminClassesIndexRoute
   '/admin/courses/$courseId': typeof AdminCoursesCourseIdIndexRoute
   '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
@@ -157,8 +173,10 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/join/': typeof JoinIndexRoute
   '/teach/': typeof TeachIndexRoute
+  '/admin/classes/$classId': typeof AdminClassesClassIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/teach/classes/$classId': typeof TeachClassesClassIdRoute
+  '/admin/classes/': typeof AdminClassesIndexRoute
   '/admin/courses/$courseId/': typeof AdminCoursesCourseIdIndexRoute
   '/admin/courses/$courseId/cards/$cardId': typeof AdminCoursesCourseIdCardsCardIdRoute
 }
@@ -177,8 +195,10 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/join/'
     | '/teach/'
+    | '/admin/classes/$classId'
     | '/api/auth/$'
     | '/teach/classes/$classId'
+    | '/admin/classes/'
     | '/admin/courses/$courseId/'
     | '/admin/courses/$courseId/cards/$cardId'
   fileRoutesByTo: FileRoutesByTo
@@ -193,8 +213,10 @@ export interface FileRouteTypes {
     | '/admin'
     | '/join'
     | '/teach'
+    | '/admin/classes/$classId'
     | '/api/auth/$'
     | '/teach/classes/$classId'
+    | '/admin/classes'
     | '/admin/courses/$courseId'
     | '/admin/courses/$courseId/cards/$cardId'
   id:
@@ -211,8 +233,10 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/join/'
     | '/teach/'
+    | '/admin/classes/$classId'
     | '/api/auth/$'
     | '/teach/classes/$classId'
+    | '/admin/classes/'
     | '/admin/courses/$courseId/'
     | '/admin/courses/$courseId/cards/$cardId'
   fileRoutesById: FileRoutesById
@@ -316,6 +340,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TeachIndexRouteImport
       parentRoute: typeof TeachRoute
     }
+    '/admin/classes/': {
+      id: '/admin/classes/'
+      path: '/classes'
+      fullPath: '/admin/classes/'
+      preLoaderRoute: typeof AdminClassesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/classes/$classId': {
+      id: '/admin/classes/$classId'
+      path: '/classes/$classId'
+      fullPath: '/admin/classes/$classId'
+      preLoaderRoute: typeof AdminClassesClassIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -350,6 +388,8 @@ declare module '@tanstack/react-router' {
 interface AdminRouteChildren {
   AdminPeopleRoute: typeof AdminPeopleRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminClassesClassIdRoute: typeof AdminClassesClassIdRoute
+  AdminClassesIndexRoute: typeof AdminClassesIndexRoute
   AdminCoursesCourseIdIndexRoute: typeof AdminCoursesCourseIdIndexRoute
   AdminCoursesCourseIdCardsCardIdRoute: typeof AdminCoursesCourseIdCardsCardIdRoute
 }
@@ -357,6 +397,8 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminPeopleRoute: AdminPeopleRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminClassesClassIdRoute: AdminClassesClassIdRoute,
+  AdminClassesIndexRoute: AdminClassesIndexRoute,
   AdminCoursesCourseIdIndexRoute: AdminCoursesCourseIdIndexRoute,
   AdminCoursesCourseIdCardsCardIdRoute: AdminCoursesCourseIdCardsCardIdRoute,
 }

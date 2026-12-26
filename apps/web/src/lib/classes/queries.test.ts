@@ -10,10 +10,9 @@ import {
   findClassByCode,
   getClass,
   isStudentOf,
-  isTeacherOf,
   joinClass,
   listStudents,
-  listTeacherClasses,
+  listClasses,
   newJoinCode,
   removeStudent,
   renameClass,
@@ -70,7 +69,7 @@ afterEach(async () => {
 const make = (teacherId = 't1', name = '10A1 English', now = 1000) =>
   createClass(db, { teacherId, name, courseId: 'real', now })
 
-describe('createClass and listTeacherClasses', () => {
+describe('createClass and listClasses', () => {
   it('makes a class with a code and lists it with its student count', async () => {
     const made = await make()
     expect(made.joinCode).toMatch(/^[A-Z2-9]{8}$/)
@@ -78,7 +77,7 @@ describe('createClass and listTeacherClasses', () => {
     await make('t2', 'Other')
     await joinClass(db, { classId: made.id, userId: 's1', now: 1 })
 
-    const list = await listTeacherClasses(db, 't1')
+    const list = await listClasses(db, 't1')
     expect(list.map((c) => c.name)).toEqual(['10A2 English', '10A1 English'])
     expect(list[1]).toMatchObject({
       id: made.id,
@@ -87,6 +86,18 @@ describe('createClass and listTeacherClasses', () => {
       joining: true,
       studentCount: 1,
     })
+  })
+})
+
+describe('listClasses without a teacher', () => {
+  it("lists everyone's classes with their teacher", async () => {
+    await make('t1', '7A2', 1)
+    await make('t2', '8B1', 2)
+    const list = await listClasses(db)
+    expect(list.map((c) => [c.name, c.teacherName])).toEqual([
+      ['8B1', 'Mr. Bao'],
+      ['7A2', 'Ms. Lan'],
+    ])
   })
 })
 
@@ -186,7 +197,7 @@ describe('renaming and archiving', () => {
     })
     await setJoining(db, made.id, true)
     expect((await findClassByCode(db, made.joinCode))?.joining).toBe(false)
-    expect((await listTeacherClasses(db, 't1'))[0]).toMatchObject({
+    expect((await listClasses(db, 't1'))[0]).toMatchObject({
       archivedAt: 9000,
       studentCount: 1,
     })
@@ -208,13 +219,11 @@ describe('renaming and archiving', () => {
 })
 
 describe('ownership', () => {
-  it('knows who teaches a class and whose students are whose', async () => {
+  it('knows whose students are whose', async () => {
     const mine = await make()
     const theirs = await make('t2', 'Other')
     await joinClass(db, { classId: theirs.id, userId: 's2', now: 1 })
     await joinClass(db, { classId: mine.id, userId: 's1', now: 1 })
-    expect(await isTeacherOf(db, 't1', mine.id)).toBe(true)
-    expect(await isTeacherOf(db, 't1', theirs.id)).toBe(false)
     expect(await isStudentOf(db, 't1', 's1')).toBe(true)
     expect(await isStudentOf(db, 't1', 's2')).toBe(false)
   })

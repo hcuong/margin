@@ -8,6 +8,7 @@ import { ClassHeader } from './ClassHeader'
 import { ClassStudents } from './ClassStudents'
 
 export function TeachClassPage({
+  backTo = '/teach',
   info,
   students,
   today,
@@ -21,6 +22,8 @@ export function TeachClassPage({
   onCopy = (path) =>
     navigator.clipboard.writeText(new URL(path, window.location.origin).href),
 }: {
+  /** The list this page was opened from. */
+  backTo?: '/teach' | '/admin/classes'
   info: ClassDetail
   students: StudentProgress[]
   /** The teacher's day (YYYY-MM-DD). */
@@ -40,10 +43,10 @@ export function TeachClassPage({
   const archived = info.archivedAt !== null
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <div>
         <Link
-          to="/teach"
+          to={backTo}
           className="text-[0.9rem] text-ink-soft hover:text-ink"
         >
           ← Classes

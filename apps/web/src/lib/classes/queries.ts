@@ -8,6 +8,7 @@ import { makeJoinCode } from './codes'
 export type TeacherClass = {
   id: string
   name: string
+  teacherName: string
   courseId: string
   courseTitle: string
   joinCode: string
@@ -91,14 +92,16 @@ export async function createClass(
   })
 }
 
-export async function listTeacherClasses(
+/** A teacher's classes, or everyone's without `teacherId`. Newest first. */
+export async function listClasses(
   db: D1Database,
-  teacherId: string,
+  teacherId?: string,
 ): Promise<TeacherClass[]> {
   return drizzle(db)
     .select({
       id: classes.id,
       name: classes.name,
+      teacherName: users.name,
       courseId: classes.courseId,
       courseTitle: courses.title,
       joinCode: classes.joinCode,
@@ -109,8 +112,9 @@ export async function listTeacherClasses(
     })
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId))
+    .innerJoin(users, eq(users.id, classes.teacherId))
     .leftJoin(classMembers, eq(classMembers.classId, classes.id))
-    .where(eq(classes.teacherId, teacherId))
+    .where(teacherId ? eq(classes.teacherId, teacherId) : undefined)
     .groupBy(classes.id)
     .orderBy(desc(classes.createdAt), classes.id)
 }
@@ -284,19 +288,6 @@ export async function classesOf(
     .innerJoin(users, eq(users.id, classes.teacherId))
     .where(eq(classMembers.userId, userId))
     .orderBy(asc(classes.name), classes.id)
-}
-
-export async function isTeacherOf(
-  db: D1Database,
-  userId: string,
-  classId: string,
-): Promise<boolean> {
-  const found = await drizzle(db)
-    .select({ id: classes.id })
-    .from(classes)
-    .where(and(eq(classes.id, classId), eq(classes.teacherId, userId)))
-    .get()
-  return Boolean(found)
 }
 
 /** Whether `studentId` is in any class `teacherId` teaches. */

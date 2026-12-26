@@ -166,6 +166,7 @@ describe('JoinPage', () => {
 const teacherClass: TeacherClass = {
   id: 'k1',
   name: '10A1 English',
+  teacherName: 'Ms. Lan',
   courseId: 'words-1',
   courseTitle: '4000 Essential English Words 1',
   joinCode: 'ABCDEFGH',

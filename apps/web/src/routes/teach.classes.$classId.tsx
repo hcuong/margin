@@ -1,15 +1,8 @@
-import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
+import { createFileRoute, notFound } from '@tanstack/react-router'
 import { TeachClassPage } from '#/components/classes/TeachClassPage'
+import { useClassActions } from '#/components/classes/useClassActions'
 import { formatJoinCode } from '#/lib/classes/codes'
-import {
-  removeFromClass,
-  renameTeacherClass,
-  renewJoinCode,
-  resetStudentPassword,
-  setClassArchived,
-  teacherClass,
-  updateClass,
-} from '#/lib/classes/functions'
+import { teacherClass } from '#/lib/classes/functions'
 
 export const Route = createFileRoute('/teach/classes/$classId')({
   // Rendered in the browser only: days depend on the teacher's time zone.
@@ -32,40 +25,16 @@ export const Route = createFileRoute('/teach/classes/$classId')({
 
 function TeachClassRoute() {
   const { class: info, students, today } = Route.useLoaderData()
-  const router = useRouter()
-  const classId = info.id
-  const refresh = () => router.invalidate()
+  const actions = useClassActions(info.id)
   return (
     <TeachClassPage
       key={info.joinCode}
+      backTo="/teach"
       info={info}
       students={students}
       today={today}
       joinPath={`/join/${formatJoinCode(info.joinCode)}`}
-      onRename={async (name) => {
-        await renameTeacherClass({ data: { classId, name } })
-        await refresh()
-      }}
-      onArchived={async (archived) => {
-        await setClassArchived({ data: { classId, archived } })
-        await refresh()
-      }}
-      onJoining={async (joining) => {
-        await updateClass({ data: { classId, joining } })
-        await refresh()
-      }}
-      onNewCode={async () => {
-        await renewJoinCode({ data: { classId } })
-        await refresh()
-      }}
-      onReset={async (userId) => {
-        const { password } = await resetStudentPassword({ data: { userId } })
-        return password
-      }}
-      onRemove={async (userId) => {
-        await removeFromClass({ data: { classId, userId } })
-        await refresh()
-      }}
+      {...actions}
     />
   )
 }
