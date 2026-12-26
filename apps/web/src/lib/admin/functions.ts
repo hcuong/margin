@@ -14,6 +14,7 @@ import {
 } from '#/lib/courses/browse'
 import { listClasses } from '#/lib/classes/queries'
 import { addTeacher, resetPassword, setTeacher } from './accounts'
+import { giveClass, nextTeachers } from './class-teacher'
 import { listPeople } from './people'
 
 async function adminOnly() {
@@ -121,3 +122,20 @@ export const adminClasses = createServerFn({ method: 'GET' }).handler(
     return listClasses(env.DB)
   },
 )
+
+const classInput = z.object({ classId: z.string().min(1) })
+
+/** Who could take over the class, or null if there is no such class. */
+export const adminNextTeachers = createServerFn({ method: 'GET' })
+  .validator(classInput)
+  .handler(async ({ data }) => {
+    await adminOnly()
+    return nextTeachers(env.DB, data.classId)
+  })
+
+export const adminGiveClass = createServerFn({ method: 'POST' })
+  .validator(classInput.extend({ teacherId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    await adminOnly()
+    await giveClass(env.DB, data.classId, data.teacherId)
+  })

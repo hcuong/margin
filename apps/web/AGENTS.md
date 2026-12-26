@@ -57,7 +57,8 @@ Never edit an applied migration; add a new one.
   drizzle-kit sees them; keep Better Auth's field names.
 - `/api/auth/*` (`src/routes/api/auth/$.ts`) is Better Auth's handler. The
   browser signs in and out through `src/lib/auth/client.ts`.
-- Staff accounts come from `pnpm user:create <email> [--admin] [--teacher]`;
+- Staff accounts come from `pnpm user:create <email> [--admin] [--teacher]`, and
+  teachers also from `/admin/people`;
   student accounts only from the join page, with an open join code. Passwords
   are reset with `pnpm user:password <email-or-username>`, or by a teacher
   for their own students. The scripts are local unless `--remote` (asks for
@@ -74,7 +75,13 @@ Never edit an applied migration; add a new one.
   calls `requireAdmin` itself. Keep it that way for new ones.
 - `/admin/people` lists everyone with an account (`src/lib/admin/people.ts`):
   staff first, 50 at a time. Search ignores Vietnamese accents, which SQLite
-  can't do, so it runs in the Worker over all users.
+  can't do, so it runs in the Worker over all users. Admins add teachers,
+  reset passwords and change roles there (`accounts.ts`), but never an admin's
+  account: those are changed with the scripts.
+- `/admin/classes` lists every class. `/admin/classes/$classId` is the
+  teacher's class page plus changing the teacher (`class-teacher.ts`): only to
+  someone who could have picked the course, so test-only courses stay with
+  admins.
 - Card views (`src/components/cards/`) are display only, shared by the admin
   preview and the study screen.
 
@@ -114,9 +121,9 @@ Never edit an applied migration; add a new one.
 
 - `src/lib/classes/`: join codes (`codes.ts`: 8 characters, no look-alikes,
   stored without the dash, read forgivingly), queries (`queries.ts`), rules
-  (`rules.ts`) and server functions (`functions.ts`). Every teacher function
-  checks the teacher role and that the class is theirs; teachers reset only
-  plain students in their own classes.
+  (`rules.ts`) and server functions (`functions.ts`). Every function
+  that changes a class checks `canManageClass`: its teacher, or an admin.
+  Teachers reset only plain students in their own classes.
 - Pages: `/` (signed out: Sign in / Join; signed in: my classes, links to
   Teaching and Admin), `/join` and `/join/$code`, `/teach`,
   `/teach/classes/$classId`.
@@ -124,6 +131,8 @@ Never edit an applied migration; add a new one.
   student's last 7 days, cards and last day in the class's course, those who
   have stopped first. It renders in the browser only, for the teacher's time
   zone. Account actions open from the student's name.
+- Classes are archived (`classes.archived_at`), never deleted. Joining closes and
+  stays closed; students stay in the class and can go on studying.
 - The join functions are the only ones that work signed out. They are rate
   limited per IP by the `JOIN_LIMITER` binding (`wrangler.jsonc`, 10 a
   minute).

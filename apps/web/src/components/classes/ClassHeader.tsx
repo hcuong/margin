@@ -59,7 +59,7 @@ export function ClassHeader({
             maxLength={80}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className={`${field} min-w-0 flex-1`}
+            className={`${field} w-full min-w-0 sm:w-auto sm:flex-1`}
           />
           <button type="submit" disabled={busy} className={primaryButton}>
             Save
@@ -110,6 +110,7 @@ export function ClassHeader({
           )}
         </div>
       )}
+      <p className="text-ink-soft">{info.courseTitle}</p>
       {doing === 'archive' && (
         <div className="flex flex-wrap items-center gap-2">
           <span>
@@ -132,7 +133,6 @@ export function ClassHeader({
           {error}
         </p>
       )}
-      <p className="text-ink-soft">{info.courseTitle}</p>
     </div>
   )
 }

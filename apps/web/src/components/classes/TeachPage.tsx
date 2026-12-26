@@ -127,7 +127,11 @@ export function TeachPage({
       <section className="flex flex-col gap-3">
         <h1 className="font-book text-2xl font-semibold">Classes</h1>
         {current.length === 0 ? (
-          <p className="text-ink-soft">No classes yet. Create one below.</p>
+          <p className="text-ink-soft">
+            {archived.length === 0
+              ? 'No classes yet. Create one below.'
+              : 'No classes in use. Create one below.'}
+          </p>
         ) : (
           <ClassList classes={current} />
         )}

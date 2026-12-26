@@ -215,7 +215,9 @@ describe('TeachPage', () => {
         onCreate={async () => undefined}
       />,
     )
-    expect(screen.getByText('No classes yet. Create one below.')).toBeTruthy()
+    expect(
+      screen.getByText('No classes in use. Create one below.'),
+    ).toBeTruthy()
     const link = screen.getByRole('link', { name: '9A1', hidden: true })
     expect(link.closest('details')?.textContent).toContain('Archived (1)')
     expect(screen.queryByText('ABCD-EFGH')).toBeNull()

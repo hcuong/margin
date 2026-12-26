@@ -109,7 +109,10 @@ function StudentRow({
           onClick={() => setOpen(!open)}
           className="flex items-baseline gap-2 text-left hover:text-tim"
         >
-          <span aria-hidden className="w-3 text-xl leading-none text-ink-soft">
+          <span
+            aria-hidden
+            className="w-3 shrink-0 text-xl leading-none text-ink-soft"
+          >
             {open ? '▾' : '▸'}
           </span>
           {student.name}

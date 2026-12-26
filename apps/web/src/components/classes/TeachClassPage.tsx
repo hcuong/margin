@@ -9,6 +9,7 @@ import { ClassStudents } from './ClassStudents'
 
 export function TeachClassPage({
   backTo = '/teach',
+  teacher,
   info,
   students,
   today,
@@ -24,6 +25,8 @@ export function TeachClassPage({
 }: {
   /** The list this page was opened from. */
   backTo?: '/teach' | '/admin/classes'
+  /** Who teaches it, for admins. */
+  teacher?: React.ReactNode
   info: ClassDetail
   students: StudentProgress[]
   /** The teacher's day (YYYY-MM-DD). */
@@ -52,6 +55,7 @@ export function TeachClassPage({
           ← Classes
         </Link>
         <ClassHeader info={info} onRename={onRename} onArchived={onArchived} />
+        {teacher && <div className="mt-2">{teacher}</div>}
       </div>
 
       {students.length === 0 ? (
