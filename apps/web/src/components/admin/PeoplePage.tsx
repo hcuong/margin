@@ -1,7 +1,14 @@
-// Everyone with an account. A name opens the person's classes.
+// Everyone with an account. A name opens the person's classes and account
+// actions.
 import { Link } from '@tanstack/react-router'
 import { useId, useState } from 'react'
-import { smallButton } from '#/components/buttons'
+import { AccountActions, NewPassword } from '#/components/AccountActions'
+import {
+  field,
+  primaryButton,
+  secondaryButton,
+  smallButton,
+} from '#/components/buttons'
 import type { PeopleList, PeopleRole, Person } from '#/lib/admin/people'
 import type { PeopleSearch } from '#/lib/admin/search'
 import { ROLES, hasRole } from '#/lib/auth/roles'
@@ -11,6 +18,147 @@ import { formatCount } from './format'
 function roleName(stored: string): string {
   const text = ROLES.filter((role) => hasRole(stored, role)).join(', ')
   return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+export type PeopleHandlers = {
+  /** These two return the new password. */
+  onAddTeacher: (input: { name: string; email: string }) => Promise<string>
+  onReset: (userId: string) => Promise<string>
+  onSetTeacher: (userId: string, teacher: boolean) => Promise<void>
+}
+
+/** The form, then the new teacher's password in its place. */
+function AddTeacher({
+  onAdd,
+  onClose,
+}: {
+  onAdd: PeopleHandlers['onAddTeacher']
+  onClose: () => void
+}) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [password, setPassword] = useState<string | null>(null)
+  const panel =
+    'mb-6 flex max-w-md flex-col gap-3 rounded-lg border border-rule bg-sheet p-5'
+
+  if (password) {
+    return (
+      <div className={panel}>
+        <p>
+          {name.trim()} can now sign in with {email.trim().toLowerCase()}.
+        </p>
+        <NewPassword name={name.trim()} password={password} />
+        <button
+          type="button"
+          className={`${secondaryButton} self-start`}
+          onClick={onClose}
+        >
+          Done
+        </button>
+      </div>
+    )
+  }
+  return (
+    <form
+      aria-label="Add teacher"
+      className={panel}
+      onSubmit={(event) => {
+        event.preventDefault()
+        setBusy(true)
+        setError(null)
+        onAdd({ name: name.trim(), email: email.trim() })
+          .then(setPassword)
+          .catch((e: unknown) =>
+            setError(e instanceof Error ? e.message : 'Something went wrong.'),
+          )
+          .finally(() => setBusy(false))
+      }}
+    >
+      <label className="flex flex-col gap-1 text-[0.95rem]">
+        Name
+        <input
+          required
+          autoFocus
+          maxLength={80}
+          autoComplete="off"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className={field}
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-[0.95rem]">
+        Email
+        <input
+          required
+          type="email"
+          maxLength={200}
+          autoComplete="off"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          className={field}
+        />
+      </label>
+      {error && (
+        <p role="alert" className="text-flag">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="submit" disabled={busy} className={primaryButton}>
+          Add teacher
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className={secondaryButton}
+          onClick={onClose}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function PersonActions({
+  person: { id, name, role },
+  onReset,
+  onSetTeacher,
+}: { person: Person } & Pick<PeopleHandlers, 'onReset' | 'onSetTeacher'>) {
+  if (hasRole(role, 'admin')) {
+    return (
+      <p className="text-ink-soft">
+        Admin accounts are changed with the script.
+      </p>
+    )
+  }
+  const teacher = hasRole(role, 'teacher')
+  return (
+    <AccountActions
+      name={name}
+      actions={[
+        {
+          label: 'Reset password',
+          question: `Reset ${name}'s password?`,
+          confirm: 'Reset',
+          run: () => onReset(id),
+        },
+        {
+          label: teacher ? 'Remove teacher role' : 'Make teacher',
+          question: teacher
+            ? `Make ${name} a student again?`
+            : `Make ${name} a teacher?`,
+          confirm: teacher ? 'Make student' : 'Make teacher',
+          run: async () => {
+            await onSetTeacher(id, !teacher)
+            return undefined
+          },
+        },
+      ]}
+    />
+  )
 }
 
 function PersonClasses({ person }: { person: Person }) {
@@ -29,7 +177,11 @@ function PersonClasses({ person }: { person: Person }) {
 }
 
 // Two lines on a phone: name and role, then how they sign in.
-function PersonRow({ person }: { person: Person }) {
+function PersonRow({
+  person,
+  onReset,
+  onSetTeacher,
+}: { person: Person } & Pick<PeopleHandlers, 'onReset' | 'onSetTeacher'>) {
   const [open, setOpen] = useState(false)
   const detailsId = useId()
   return (
@@ -57,8 +209,16 @@ function PersonRow({ person }: { person: Person }) {
           {person.login}
         </span>
       </div>
+      {/* Hidden, not removed: closing the row keeps a new password. */}
       <div id={detailsId} hidden={!open} className="pb-4 pl-5 text-[0.95rem]">
-        <PersonClasses person={person} />
+        <div className="flex flex-col gap-2">
+          <PersonClasses person={person} />
+          <PersonActions
+            person={person}
+            onReset={onReset}
+            onSetTeacher={onSetTeacher}
+          />
+        </div>
       </div>
     </li>
   )
@@ -81,10 +241,15 @@ export function PeoplePage({
   more,
   search,
   onSearch,
-}: PeopleList & {
-  search: PeopleSearch
-  onSearch: (q: string) => void
-}) {
+  onAddTeacher,
+  onReset,
+  onSetTeacher,
+}: PeopleList &
+  PeopleHandlers & {
+    search: PeopleSearch
+    onSearch: (q: string) => void
+  }) {
+  const [adding, setAdding] = useState(false)
   const [q, setQ] = useState(search.q ?? '')
   // Follow the address when it changes (Back, or the menu's People link), but
   // not to our own search: more may have been typed while it loaded.
@@ -102,7 +267,21 @@ export function PeoplePage({
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold">People</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">People</h1>
+        {!adding && (
+          <button
+            type="button"
+            className={secondaryButton}
+            onClick={() => setAdding(true)}
+          >
+            Add teacher
+          </button>
+        )}
+      </div>
+      {adding && (
+        <AddTeacher onAdd={onAddTeacher} onClose={() => setAdding(false)} />
+      )}
       <form
         role="search"
         onSubmit={(event) => {
@@ -154,7 +333,12 @@ export function PeoplePage({
       ) : (
         <ul aria-label="People" className="border-t border-rule">
           {people.map((person) => (
-            <PersonRow key={person.id} person={person} />
+            <PersonRow
+              key={person.id}
+              person={person}
+              onReset={onReset}
+              onSetTeacher={onSetTeacher}
+            />
           ))}
         </ul>
       )}

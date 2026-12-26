@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Person } from '#/lib/admin/people'
@@ -29,7 +29,14 @@ const props = {
   more: false,
   search: {},
   onSearch: () => undefined,
+  onAddTeacher: async () => 'k7mp-x4ra',
+  onReset: async () => 'k7mp-x4ra',
+  onSetTeacher: async () => undefined,
 }
+const click = (name: string) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name }))
+  })
 
 describe('PeoplePage', () => {
   it('lists people with how they sign in and their role', async () => {
@@ -149,6 +156,115 @@ describe('PeoplePage', () => {
     expect(
       screen.getByRole('link', { name: 'Show more' }).getAttribute('href'),
     ).toBe('/admin/people?role=student&page=2')
+  })
+})
+
+describe('adding a teacher', () => {
+  const type = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  const submit = () =>
+    act(async () => {
+      fireEvent.submit(screen.getByRole('form', { name: 'Add teacher' }))
+    })
+
+  it('shows the new password until Done', async () => {
+    const onAddTeacher = vi.fn(async () => 'k7mp-x4ra')
+    await renderWithRouter(
+      <PeoplePage {...props} onAddTeacher={onAddTeacher} />,
+    )
+    await click('Add teacher')
+    type('Name', ' Phạm Thu Trang ')
+    type('Email', 'Trang@example.com')
+    await submit()
+    expect(onAddTeacher).toHaveBeenCalledWith({
+      name: 'Phạm Thu Trang',
+      email: 'Trang@example.com',
+    })
+    expect(
+      screen.getByText(
+        'Phạm Thu Trang can now sign in with trang@example.com.',
+      ),
+    ).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('k7mp-x4ra')
+    await click('Done')
+    expect(screen.queryByText('k7mp-x4ra')).toBeNull()
+  })
+
+  it('keeps what was typed when it fails', async () => {
+    await renderWithRouter(
+      <PeoplePage
+        {...props}
+        onAddTeacher={async () => {
+          throw new Error('trang@example.com already has an account.')
+        }}
+      />,
+    )
+    await click('Add teacher')
+    type('Name', 'Trang')
+    type('Email', 'trang@example.com')
+    await submit()
+    expect(screen.getByRole('alert').textContent).toBe(
+      'trang@example.com already has an account.',
+    )
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Trang')
+  })
+})
+
+describe("a person's account", () => {
+  it('resets a password after asking', async () => {
+    const onReset = vi.fn(async () => 'k7mp-x4ra')
+    await renderWithRouter(
+      <PeoplePage {...props} people={[ngoc]} onReset={onReset} />,
+    )
+    await click(ngoc.name)
+    await click('Reset password')
+    expect(onReset).not.toHaveBeenCalled()
+    await click('Reset')
+    expect(onReset).toHaveBeenCalledWith('s1')
+    expect(screen.getByRole('status').textContent).toContain('k7mp-x4ra')
+  })
+
+  it('makes a student a teacher after asking', async () => {
+    const onSetTeacher = vi.fn(async () => undefined)
+    await renderWithRouter(
+      <PeoplePage {...props} people={[ngoc]} onSetTeacher={onSetTeacher} />,
+    )
+    await click(ngoc.name)
+    await click('Make teacher')
+    expect(screen.getByText(`Make ${ngoc.name} a teacher?`)).toBeTruthy()
+    await click('Make teacher')
+    expect(onSetTeacher).toHaveBeenCalledWith('s1', true)
+  })
+
+  it('says why a role was not removed, and can try again', async () => {
+    const message = `${hang.name} still has 2 classes. Give them to another teacher first.`
+    await renderWithRouter(
+      <PeoplePage
+        {...props}
+        people={[hang]}
+        onSetTeacher={async () => {
+          throw new Error(message)
+        }}
+      />,
+    )
+    await click(hang.name)
+    await click('Remove teacher role')
+    await click('Make student')
+    expect(screen.getByRole('alert').textContent).toBe(message)
+    expect(
+      screen.getByRole('button', { name: 'Remove teacher role' }),
+    ).toBeTruthy()
+  })
+
+  it('has no buttons for an admin', async () => {
+    await renderWithRouter(
+      <PeoplePage {...props} people={[{ ...hang, role: 'admin,teacher' }]} />,
+    )
+    await click(hang.name)
+    expect(
+      screen.getByText('Admin accounts are changed with the script.'),
+    ).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reset password' })).toBeNull()
   })
 })
 

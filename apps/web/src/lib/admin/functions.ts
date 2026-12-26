@@ -12,6 +12,7 @@ import {
   listCards,
   listCourses,
 } from '#/lib/courses/browse'
+import { addTeacher, resetPassword, setTeacher } from './accounts'
 import { listPeople } from './people'
 
 async function adminOnly() {
@@ -81,4 +82,34 @@ export const adminPeople = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     await adminOnly()
     return listPeople(env.DB, data)
+  })
+
+/** Returns the temporary password, shown once. */
+export const adminAddTeacher = createServerFn({ method: 'POST' })
+  .validator(
+    z.object({
+      name: z.string().trim().min(1).max(80),
+      email: z.string().trim().max(200).pipe(z.email()),
+    }),
+  )
+  .handler(async ({ data }) => {
+    await adminOnly()
+    return { password: await addTeacher(getAuth(), data) }
+  })
+
+const userInput = z.object({ userId: z.string().min(1) })
+
+/** Returns the temporary password, shown once. */
+export const adminResetPassword = createServerFn({ method: 'POST' })
+  .validator(userInput)
+  .handler(async ({ data }) => {
+    await adminOnly()
+    return { password: await resetPassword(getAuth(), env.DB, data.userId) }
+  })
+
+export const adminSetTeacher = createServerFn({ method: 'POST' })
+  .validator(userInput.extend({ teacher: z.boolean() }))
+  .handler(async ({ data }) => {
+    await adminOnly()
+    await setTeacher(env.DB, data.userId, data.teacher)
   })

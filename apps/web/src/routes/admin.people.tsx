@@ -1,6 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { PeoplePage } from '#/components/admin/PeoplePage'
-import { adminPeople } from '#/lib/admin/functions'
+import {
+  adminAddTeacher,
+  adminPeople,
+  adminResetPassword,
+  adminSetTeacher,
+} from '#/lib/admin/functions'
 import { peopleSearch } from '#/lib/admin/search'
 
 export const Route = createFileRoute('/admin/people')({
@@ -13,6 +18,7 @@ export const Route = createFileRoute('/admin/people')({
 
 function PeopleRoute() {
   const navigate = Route.useNavigate()
+  const router = useRouter()
   return (
     <PeoplePage
       {...Route.useLoaderData()}
@@ -22,6 +28,18 @@ function PeopleRoute() {
           search: (prev) => ({ role: prev.role, q: q || undefined }),
         })
       }
+      onAddTeacher={async (input) => {
+        const { password } = await adminAddTeacher({ data: input })
+        void router.invalidate()
+        return password
+      }}
+      onReset={async (userId) =>
+        (await adminResetPassword({ data: { userId } })).password
+      }
+      onSetTeacher={async (userId, teacher) => {
+        await adminSetTeacher({ data: { userId, teacher } })
+        await router.invalidate()
+      }}
     />
   )
 }

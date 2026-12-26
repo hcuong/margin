@@ -1,16 +1,10 @@
 // The class's students and who is studying: those who have stopped come first.
 // A name opens the student's account actions.
 import { useId, useState } from 'react'
-import { smallButton } from '#/components/buttons'
+import { AccountActions } from '#/components/AccountActions'
 import { formatDay } from '#/components/admin/format'
 import type { StudentProgress } from '#/lib/classes/progress'
 import { addDays } from '#/lib/learning/days'
-
-type RowState =
-  | { kind: 'idle' }
-  | { kind: 'confirm-reset' | 'confirm-remove' }
-  | { kind: 'password'; password: string }
-  | { kind: 'error'; message: string }
 
 /** Username, join date, and the rarely used account actions. */
 function StudentAccount({
@@ -22,21 +16,6 @@ function StudentAccount({
   onReset: () => Promise<string>
   onRemove: () => Promise<void>
 }) {
-  const [state, setState] = useState<RowState>({ kind: 'idle' })
-  const [busy, setBusy] = useState(false)
-
-  const run = (action: () => Promise<void>) => {
-    setBusy(true)
-    action()
-      .catch((e: unknown) =>
-        setState({
-          kind: 'error',
-          message: e instanceof Error ? e.message : 'Something went wrong.',
-        }),
-      )
-      .finally(() => setBusy(false))
-  }
-
   return (
     <div className="flex flex-col gap-2 pb-1 pl-5">
       <p className="text-[0.9rem] text-ink-soft">
@@ -44,70 +23,26 @@ function StudentAccount({
         <span className="font-mono text-ink">{student.username ?? '—'}</span> ·
         joined {formatDay(student.joinedAt)}
       </p>
-      {state.kind === 'idle' && (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={smallButton}
-            onClick={() => setState({ kind: 'confirm-reset' })}
-          >
-            Reset password
-          </button>
-          <button
-            type="button"
-            className={smallButton}
-            onClick={() => setState({ kind: 'confirm-remove' })}
-          >
-            Remove
-          </button>
-        </div>
-      )}
-      {(state.kind === 'confirm-reset' || state.kind === 'confirm-remove') && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>
-            {state.kind === 'confirm-reset'
-              ? `Reset ${student.name}'s password?`
-              : `Remove ${student.name} from this class?`}
-          </span>
-          <button
-            type="button"
-            disabled={busy}
-            className={smallButton}
-            onClick={() =>
-              run(async () => {
-                if (state.kind === 'confirm-reset') {
-                  setState({ kind: 'password', password: await onReset() })
-                } else {
-                  await onRemove()
-                }
-              })
-            }
-          >
-            {state.kind === 'confirm-reset' ? 'Reset' : 'Remove'}
-          </button>
-          <button
-            type="button"
-            className={smallButton}
-            onClick={() => setState({ kind: 'idle' })}
-          >
-            Cancel
-          </button>
-        </div>
-      )}
-      {state.kind === 'password' && (
-        <div role="status">
-          New password:{' '}
-          <span className="font-mono font-semibold">{state.password}</span>
-          <p className="text-[0.85rem] text-ink-soft">
-            Give this to {student.name}. You can't see it again here.
-          </p>
-        </div>
-      )}
-      {state.kind === 'error' && (
-        <p role="alert" className="text-flag">
-          {state.message}
-        </p>
-      )}
+      <AccountActions
+        name={student.name}
+        actions={[
+          {
+            label: 'Reset password',
+            question: `Reset ${student.name}'s password?`,
+            confirm: 'Reset',
+            run: onReset,
+          },
+          {
+            label: 'Remove',
+            question: `Remove ${student.name} from this class?`,
+            confirm: 'Remove',
+            run: async () => {
+              await onRemove()
+              return undefined
+            },
+          },
+        ]}
+      />
     </div>
   )
 }
