@@ -14,6 +14,7 @@ import { isTimeZone, localDay } from '#/lib/learning/days'
 import { makeTemporaryPassword, readJoinCode } from './codes'
 import { classProgress } from './progress'
 import {
+  archiveClass,
   classesOf,
   createClass,
   findClassByCode,
@@ -24,6 +25,8 @@ import {
   listTeacherClasses,
   newJoinCode,
   removeStudent,
+  renameClass,
+  restoreClass,
   setJoining,
   teachableCourses,
   userLogin,
@@ -236,6 +239,21 @@ export const updateClass = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     await teacherOf(data.classId)
     await setJoining(env.DB, data.classId, data.joining)
+  })
+
+export const renameTeacherClass = createServerFn({ method: 'POST' })
+  .validator(classInput.extend({ name: z.string().trim().min(1).max(80) }))
+  .handler(async ({ data }) => {
+    await teacherOf(data.classId)
+    await renameClass(env.DB, data.classId, data.name)
+  })
+
+export const setClassArchived = createServerFn({ method: 'POST' })
+  .validator(classInput.extend({ archived: z.boolean() }))
+  .handler(async ({ data }) => {
+    await teacherOf(data.classId)
+    if (data.archived) await archiveClass(env.DB, data.classId, Date.now())
+    else await restoreClass(env.DB, data.classId)
   })
 
 export const renewJoinCode = createServerFn({ method: 'POST' })

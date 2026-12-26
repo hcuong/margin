@@ -3,8 +3,10 @@ import { TeachClassPage } from '#/components/classes/TeachClassPage'
 import { formatJoinCode } from '#/lib/classes/codes'
 import {
   removeFromClass,
+  renameTeacherClass,
   renewJoinCode,
   resetStudentPassword,
+  setClassArchived,
   teacherClass,
   updateClass,
 } from '#/lib/classes/functions'
@@ -40,6 +42,14 @@ function TeachClassRoute() {
       students={students}
       today={today}
       joinPath={`/join/${formatJoinCode(info.joinCode)}`}
+      onRename={async (name) => {
+        await renameTeacherClass({ data: { classId, name } })
+        await refresh()
+      }}
+      onArchived={async (archived) => {
+        await setClassArchived({ data: { classId, archived } })
+        await refresh()
+      }}
       onJoining={async (joining) => {
         await updateClass({ data: { classId, joining } })
         await refresh()

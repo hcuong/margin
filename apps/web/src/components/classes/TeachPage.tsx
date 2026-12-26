@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { field, primaryButton } from '#/components/buttons'
 import { formatJoinCode } from '#/lib/classes/codes'
 import type { TeacherClass } from '#/lib/classes/queries'
+import { ArchivedClasses } from './ArchivedClasses'
 
 export type NewClass = { name: string; courseId: string }
 
@@ -80,6 +81,36 @@ function CreateClass({
   )
 }
 
+function ClassList({ classes }: { classes: TeacherClass[] }) {
+  return (
+    <ul className="flex flex-col gap-2">
+      {classes.map((c) => (
+        <li
+          key={c.id}
+          className="flex flex-wrap items-baseline gap-x-4 rounded-lg border border-rule bg-sheet p-4"
+        >
+          <Link
+            to="/teach/classes/$classId"
+            params={{ classId: c.id }}
+            className="font-semibold hover:text-tim"
+          >
+            {c.name}
+          </Link>
+          <span className="text-ink-soft">{c.courseTitle}</span>
+          <span className="text-ink-soft">
+            {c.studentCount} {c.studentCount === 1 ? 'student' : 'students'}
+          </span>
+          {c.archivedAt === null && (
+            <span className="ml-auto font-mono tracking-widest">
+              {formatJoinCode(c.joinCode)}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function TeachPage({
   classes,
   courses,
@@ -89,38 +120,20 @@ export function TeachPage({
   courses: Course[]
   onCreate: (input: NewClass) => Promise<void>
 }) {
+  const current = classes.filter((c) => c.archivedAt === null)
+  const archived = classes.filter((c) => c.archivedAt !== null)
   return (
     <div className="flex flex-col gap-8">
       <section className="flex flex-col gap-3">
         <h1 className="font-book text-2xl font-semibold">Classes</h1>
-        {classes.length === 0 ? (
+        {current.length === 0 ? (
           <p className="text-ink-soft">No classes yet. Create one below.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {classes.map((c) => (
-              <li
-                key={c.id}
-                className="flex flex-wrap items-baseline gap-x-4 rounded-lg border border-rule bg-sheet p-4"
-              >
-                <Link
-                  to="/teach/classes/$classId"
-                  params={{ classId: c.id }}
-                  className="font-semibold hover:text-tim"
-                >
-                  {c.name}
-                </Link>
-                <span className="text-ink-soft">{c.courseTitle}</span>
-                <span className="text-ink-soft">
-                  {c.studentCount}{' '}
-                  {c.studentCount === 1 ? 'student' : 'students'}
-                </span>
-                <span className="ml-auto font-mono tracking-widest">
-                  {formatJoinCode(c.joinCode)}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <ClassList classes={current} />
         )}
+        <ArchivedClasses count={archived.length}>
+          <ClassList classes={archived} />
+        </ArchivedClasses>
       </section>
       <CreateClass courses={courses} onCreate={onCreate} />
     </div>

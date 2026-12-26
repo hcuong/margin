@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/d1'
 import { createTestEnv } from '#/lib/testing/cf-env'
 import { classMembers, courses, users } from '#/lib/db/schema'
 import {
+  archiveClass,
   classesOf,
   createClass,
   findClassByCode,
@@ -15,6 +16,8 @@ import {
   listTeacherClasses,
   newJoinCode,
   removeStudent,
+  renameClass,
+  restoreClass,
   setJoining,
   teachableCourses,
   userLogin,
@@ -161,6 +164,46 @@ describe('joining', () => {
       email: 'minh@students.invalid',
     })
     expect(await userLogin(db, 'nobody')).toBeNull()
+  })
+})
+
+describe('renaming and archiving', () => {
+  it('renames only that class', async () => {
+    const made = await make()
+    const other = await make('t1', '10A2 English')
+    await renameClass(db, made.id, ' 11A1 English ')
+    expect((await getClass(db, made.id))?.name).toBe('11A1 English')
+    expect((await getClass(db, other.id))?.name).toBe('10A2 English')
+  })
+
+  it('closes joining for good while archived, and keeps the students', async () => {
+    const made = await make()
+    await joinClass(db, { classId: made.id, userId: 's1', now: 5 })
+    await archiveClass(db, made.id, 9000)
+    expect(await getClass(db, made.id)).toMatchObject({
+      archivedAt: 9000,
+      joining: false,
+    })
+    await setJoining(db, made.id, true)
+    expect((await findClassByCode(db, made.joinCode))?.joining).toBe(false)
+    expect((await listTeacherClasses(db, 't1'))[0]).toMatchObject({
+      archivedAt: 9000,
+      studentCount: 1,
+    })
+    // What lets a student study is being in the class.
+    expect(await classesOf(db, 's1')).toHaveLength(1)
+  })
+
+  it('restores with joining still closed, to be opened again', async () => {
+    const made = await make()
+    await archiveClass(db, made.id, 9000)
+    await restoreClass(db, made.id)
+    expect(await getClass(db, made.id)).toMatchObject({
+      archivedAt: null,
+      joining: false,
+    })
+    await setJoining(db, made.id, true)
+    expect((await getClass(db, made.id))?.joining).toBe(true)
   })
 })
 

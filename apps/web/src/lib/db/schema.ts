@@ -160,6 +160,9 @@ export const classes = sqliteTable('classes', {
   // Whether new students can join with the code.
   joining: integer('joining', { mode: 'boolean' }).notNull().default(true),
   createdAt: integer('created_at').notNull(),
+  // When the class was put away; null while in use. Joining stays closed, and
+  // its students can go on studying.
+  archivedAt: integer('archived_at'),
 })
 
 export const classMembers = sqliteTable(

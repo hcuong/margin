@@ -4,6 +4,7 @@ import { smallButton } from '#/components/buttons'
 import { formatJoinCode } from '#/lib/classes/codes'
 import type { StudentProgress } from '#/lib/classes/progress'
 import type { ClassDetail } from '#/lib/classes/queries'
+import { ClassHeader } from './ClassHeader'
 import { ClassStudents } from './ClassStudents'
 
 export function TeachClassPage({
@@ -11,6 +12,8 @@ export function TeachClassPage({
   students,
   today,
   joinPath,
+  onRename,
+  onArchived,
   onJoining,
   onNewCode,
   onReset,
@@ -24,6 +27,8 @@ export function TeachClassPage({
   today: string
   /** The join link's path, e.g. /join/ABCD-EFGH. */
   joinPath: string
+  onRename: (name: string) => Promise<void>
+  onArchived: (archived: boolean) => Promise<void>
   onJoining: (open: boolean) => Promise<void>
   onNewCode: () => Promise<void>
   onReset: (userId: string) => Promise<string>
@@ -32,6 +37,7 @@ export function TeachClassPage({
   onCopy?: (path: string) => Promise<void>
 }) {
   const [copied, setCopied] = useState(false)
+  const archived = info.archivedAt !== null
 
   return (
     <div className="flex flex-col gap-6">
@@ -42,12 +48,15 @@ export function TeachClassPage({
         >
           ← Classes
         </Link>
-        <h1 className="mt-2 font-book text-2xl font-semibold">{info.name}</h1>
-        <p className="text-ink-soft">{info.courseTitle}</p>
+        <ClassHeader info={info} onRename={onRename} onArchived={onArchived} />
       </div>
 
       {students.length === 0 ? (
-        <p>No one has joined yet. Share the code or the link.</p>
+        <p>
+          {archived
+            ? 'No one joined this class.'
+            : 'No one has joined yet. Share the code or the link.'}
+        </p>
       ) : (
         <ClassStudents
           students={students}
@@ -57,35 +66,37 @@ export function TeachClassPage({
         />
       )}
 
-      <section className="flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-sheet p-4">
-        <span className="text-ink-soft">Join code</span>
-        <span className="font-mono text-xl tracking-widest">
-          {formatJoinCode(info.joinCode)}
-        </span>
-        <button
-          type="button"
-          className={smallButton}
-          onClick={() => void onCopy(joinPath).then(() => setCopied(true))}
-        >
-          {copied ? 'Copied' : 'Copy link'}
-        </button>
-        <label className="flex items-center gap-2 text-[0.95rem]">
-          <input
-            type="checkbox"
-            className="accent-tim"
-            checked={info.joining}
-            onChange={(event) => void onJoining(event.target.checked)}
-          />
-          Joining open
-        </label>
-        <button
-          type="button"
-          className={smallButton}
-          onClick={() => void onNewCode().then(() => setCopied(false))}
-        >
-          New code
-        </button>
-      </section>
+      {!archived && (
+        <section className="flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-sheet p-4">
+          <span className="text-ink-soft">Join code</span>
+          <span className="font-mono text-xl tracking-widest">
+            {formatJoinCode(info.joinCode)}
+          </span>
+          <button
+            type="button"
+            className={smallButton}
+            onClick={() => void onCopy(joinPath).then(() => setCopied(true))}
+          >
+            {copied ? 'Copied' : 'Copy link'}
+          </button>
+          <label className="flex items-center gap-2 text-[0.95rem]">
+            <input
+              type="checkbox"
+              className="accent-tim"
+              checked={info.joining}
+              onChange={(event) => void onJoining(event.target.checked)}
+            />
+            Joining open
+          </label>
+          <button
+            type="button"
+            className={smallButton}
+            onClick={() => void onNewCode().then(() => setCopied(false))}
+          >
+            New code
+          </button>
+        </section>
+      )}
     </div>
   )
 }

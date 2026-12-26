@@ -172,6 +172,7 @@ const teacherClass: TeacherClass = {
   joining: true,
   studentCount: 24,
   createdAt: 1,
+  archivedAt: null,
 }
 
 describe('TeachPage', () => {
@@ -203,6 +204,21 @@ describe('TeachPage', () => {
       courseId: 'test',
     })
   })
+
+  it('keeps archived classes apart, without their code', async () => {
+    const old = { ...teacherClass, id: 'k0', name: '9A1', archivedAt: 5 }
+    await renderWithRouter(
+      <TeachPage
+        classes={[old]}
+        courses={[]}
+        onCreate={async () => undefined}
+      />,
+    )
+    expect(screen.getByText('No classes yet. Create one below.')).toBeTruthy()
+    const link = screen.getByRole('link', { name: '9A1', hidden: true })
+    expect(link.closest('details')?.textContent).toContain('Archived (1)')
+    expect(screen.queryByText('ABCD-EFGH')).toBeNull()
+  })
 })
 
 const detail: ClassDetail = {
@@ -214,6 +230,7 @@ const detail: ClassDetail = {
   courseTitle: '4000 Essential English Words 1',
   joinCode: 'ABCDEFGH',
   joining: true,
+  archivedAt: null,
 }
 
 const TODAY = '2026-12-25'
@@ -236,8 +253,10 @@ const progress = (
 const students = [progress('Nguyễn Minh', ['2026-12-23', '2026-12-24'], 61)]
 
 describe('TeachClassPage', () => {
-  function renderClass(shown = students) {
+  function renderClass(shown = students, info = detail) {
     const handlers = {
+      onRename: vi.fn(async () => undefined),
+      onArchived: vi.fn(async () => undefined),
       onJoining: vi.fn(async () => undefined),
       onNewCode: vi.fn(async () => undefined),
       onReset: vi.fn(async () => 'k7m2-x9pq'),
@@ -246,7 +265,7 @@ describe('TeachClassPage', () => {
     }
     return renderWithRouter(
       <TeachClassPage
-        info={detail}
+        info={info}
         students={shown}
         today={TODAY}
         joinPath="/join/ABCD-EFGH"
@@ -267,6 +286,54 @@ describe('TeachClassPage', () => {
     expect(h.onJoining).toHaveBeenCalledWith(false)
     fireEvent.click(screen.getByRole('button', { name: 'New code' }))
     expect(h.onNewCode).toHaveBeenCalled()
+  })
+
+  const click = (name: string) =>
+    act(async () => {
+      fireEvent.click(screen.getByRole('button', { name }))
+    })
+
+  it('renames the class', async () => {
+    const h = await renderClass()
+    await click('Rename')
+    change('Class name', ' 11A1 English ')
+    await click('Save')
+    expect(h.onRename).toHaveBeenCalledWith('11A1 English')
+    expect(screen.getByRole('button', { name: 'Rename' })).toBeTruthy()
+  })
+
+  it('forgets a rename that was cancelled', async () => {
+    const h = await renderClass()
+    await click('Rename')
+    change('Class name', 'oops')
+    await click('Cancel')
+    await click('Rename')
+    expect(screen.getByLabelText<HTMLInputElement>('Class name').value).toBe(
+      '10A1 English',
+    )
+    expect(h.onRename).not.toHaveBeenCalled()
+  })
+
+  it('archives after asking', async () => {
+    const h = await renderClass()
+    await click('Archive')
+    expect(
+      screen.getByText(
+        'Archive 10A1 English? No one new can join. Students can keep studying.',
+      ),
+    ).toBeTruthy()
+    expect(h.onArchived).not.toHaveBeenCalled()
+    await click('Archive')
+    expect(h.onArchived).toHaveBeenCalledWith(true)
+  })
+
+  it('shows an archived class without its code, to restore', async () => {
+    const h = await renderClass([], { ...detail, archivedAt: 5 })
+    expect(screen.getByText('Archived')).toBeTruthy()
+    expect(screen.queryByText('ABCD-EFGH')).toBeNull()
+    expect(screen.getByText('No one joined this class.')).toBeTruthy()
+    await click('Restore')
+    expect(h.onArchived).toHaveBeenCalledWith(false)
   })
 
   it('shows who is studying, in the order given', async () => {

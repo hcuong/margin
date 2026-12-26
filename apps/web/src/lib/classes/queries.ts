@@ -1,6 +1,6 @@
 // Classes and their members. Plain functions on a D1 binding. Callers check
 // who may do what (functions.ts); these just read and write.
-import { and, asc, count, desc, eq } from 'drizzle-orm'
+import { and, asc, count, desc, eq, isNull } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { classMembers, classes, courses, users } from '#/lib/db/schema'
 import { makeJoinCode } from './codes'
@@ -14,6 +14,7 @@ export type TeacherClass = {
   joining: boolean
   studentCount: number
   createdAt: number
+  archivedAt: number | null
 }
 
 export type ClassDetail = {
@@ -25,6 +26,7 @@ export type ClassDetail = {
   courseTitle: string
   joinCode: string
   joining: boolean
+  archivedAt: number | null
 }
 
 export type Student = {
@@ -103,6 +105,7 @@ export async function listTeacherClasses(
       joining: classes.joining,
       studentCount: count(classMembers.userId),
       createdAt: classes.createdAt,
+      archivedAt: classes.archivedAt,
     })
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId))
@@ -126,6 +129,7 @@ export async function getClass(
       courseTitle: courses.title,
       joinCode: classes.joinCode,
       joining: classes.joining,
+      archivedAt: classes.archivedAt,
     })
     .from(classes)
     .innerJoin(courses, eq(courses.id, classes.courseId))
@@ -201,6 +205,7 @@ export async function removeStudent(
     )
 }
 
+/** Does nothing to an archived class: its joining stays closed. */
 export async function setJoining(
   db: D1Database,
   classId: string,
@@ -209,6 +214,40 @@ export async function setJoining(
   await drizzle(db)
     .update(classes)
     .set({ joining })
+    .where(and(eq(classes.id, classId), isNull(classes.archivedAt)))
+}
+
+export async function renameClass(
+  db: D1Database,
+  classId: string,
+  name: string,
+): Promise<void> {
+  await drizzle(db)
+    .update(classes)
+    .set({ name: name.trim() })
+    .where(eq(classes.id, classId))
+}
+
+/** Puts a class away and closes joining. Students stay and can still study. */
+export async function archiveClass(
+  db: D1Database,
+  classId: string,
+  now: number,
+): Promise<void> {
+  await drizzle(db)
+    .update(classes)
+    .set({ archivedAt: now, joining: false })
+    .where(eq(classes.id, classId))
+}
+
+/** Joining stays closed until the teacher opens it. */
+export async function restoreClass(
+  db: D1Database,
+  classId: string,
+): Promise<void> {
+  await drizzle(db)
+    .update(classes)
+    .set({ archivedAt: null })
     .where(eq(classes.id, classId))
 }
 
